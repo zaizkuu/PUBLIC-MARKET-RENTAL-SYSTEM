@@ -1,14 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDirectory } from '../src/market/directory.ts';
-import { REGISTER_NAMES, registerName } from '../src/market/registerNames.ts';
+import { REGISTER_NAMES, registerName, sameHolder } from '../src/market/registerNames.ts';
 
 const words = (text) => text.toUpperCase().replace(/,/g, ' ').split(/\s+/).filter(Boolean).sort();
 
-test('every tenant in the directory has its register name, and nothing else is listed', () => {
-  const names = new Set(buildDirectory().tenancies.map((t) => t.name));
-  for (const name of names) assert.ok(REGISTER_NAMES[name], `${name} has no register name`);
-  for (const name of Object.keys(REGISTER_NAMES)) assert.ok(names.has(name), `${name} is not in the directory`);
+test('the masterlist already writes every holder as the register does', () => {
+  /* REGISTER_NAMES now only serves records and backups from the earlier directory. */
+  for (const { name } of buildDirectory().tenancies) {
+    assert.equal(registerName(name), name, `${name} is SURNAME, GIVEN in capitals`);
+    assert.equal(REGISTER_NAMES[name], undefined);
+  }
+});
+
+test('the same holder is recognised across spellings, and nobody else is', () => {
+  assert.ok(sameHolder('Norida Lerios', 'LERIOS, NORIDAN'));
+  assert.ok(sameHolder('Lyza Dela Cruz', 'DE LA CRUZ, CORAZO/LYZA'));
+  assert.ok(sameHolder('Joy Almaden (P)', 'ALMADEN, JOY'));
+  assert.ok(!sameHolder('Jennifer Almaden (P)', 'ALMADEN, JOY'));
+  assert.ok(!sameHolder('Lorena Lipayon', 'LIPAYON, ROMEO'));
+  assert.ok(!sameHolder('Lorena Lipayon', 'TABOADA, LORENA'));
 });
 
 test('a register name only reorders and capitalises the directory name', () => {

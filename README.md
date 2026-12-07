@@ -181,43 +181,60 @@ file cannot be loaded from inside `app.asar`.
 
 ## Stall directory, sections and stall IDs
 
-The register holds the **Market Stall Directory** the office compiled from its
-final layout sheets: 194 stalls in seven sections, each vendor's name exactly
-as printed on the sheet, and the sheet's margin notes (illegible edits,
-smudged numbers, crossed-out names) kept on the stall as its note. The rows
-are in `src/market/directory.ts`; `tests/directory.test.mjs` checks them
-against the directory's own summary table.
+The register holds the office's **stall masterlist of 11 November 2026** (the
+attendance sheet, stalls 1–211): each holder as SURNAME, GIVEN NAMES, the
+section, and the sheet's W/LCA and BP columns, which tick LCA and BP on the
+stall. The rows are in `src/market/directory.ts`; `tests/directory.test.mjs`
+checks them against counts taken by hand from the sheet. Anything unclear on
+the sheet is kept on the stall as its note rather than guessed: names written
+in by hand on VACANT rows (the stall still loads as vacant), the
+handwritten change on MS #17, a dated W/LCA, and KS #177/#178, whose section
+column holds a surname. KS #179 says NO STALL and is left out.
 
-A stall ID is its **section code** and the number exactly as the directory
+The masterlist replaced the earlier Market Stall Directory (194 stalls in
+seven sections). It lists Fruits/Duma and Vegetable together as Fruits &
+Vegetables, and Chicken and Beef & Pork together as Meat, so the register
+does too.
+
+A stall ID is its **section code** and the number exactly as the masterlist
 prints it, so stall 1 is `KS-1` and stall 105 is `FS-105`:
 
 | Section | Code | Stalls | Vacant | Monthly rent |
 | --- | --- | --- | --- | --- |
-| Kakanin | KS | 12 | 2 | ₱1,000 |
-| Dried Fish/Eggs | DS | 24 | 10 | ₱1,000 |
-| Fruits/Duma | FD | 12 | 0 | ₱1,000 |
-| Vegetable | VS | 53 | 5 | ₱1,000 |
-| Fish | FS | 45 | 8 | ₱1,000 |
-| Meat - Chicken | CS | 22 | 4 | ₱1,500 (charged as meat) |
-| Meat - Carabeef/Beef & Pork | MS | 26 | 2 | ₱1,500 |
+| Kakanin | KS | 18 | 6 | ₱1,000 |
+| Dried Fish/Eggs | DS | 10 | 5 | ₱1,000 |
+| Fruits & Vegetables | FV | 65 | 5 | ₱1,000 |
+| Meat | MS | 48 | 5 | ₱1,500 |
+| Fish | FS | 63 | 9 | ₱1,000 |
+| Temporary | TS | 6 | 0 | not set (₱0) |
 
 The codes live in one place, `SECTION_LIST` in `src/market/directory.ts`.
+Records from before (FD, VS, CS) still quote their old rate if a backup is
+restored.
 
-- **Tenant records** are one per stall a vendor holds (156 in all), at the
-  section's Section 43 rate, and follow the directory's numbering: the vendor
-  on stall 5 is tenant record 5, and the register lists them in stall order.
-  The directory has no phone numbers, permits or inspection dates, so those
-  start blank / *Not Recorded*.
-- **Electric meters** come from the cooperative's calibration sheets: 107
-  tenant records start with their meter's serial number, which utility
-  billing fills in on choosing the stall. See
-  [docs/ELECTRIC-METERS.md](docs/ELECTRIC-METERS.md) for how each was matched,
-  the stalls still without one, and the readings worth checking.
-- **Not counted as vacancies:** stalls 207–212 (an open area with no name on
-  the layout) are listed as Available with that note, and stall 95, the
-  PNP/Guard Station, is held but has no tenant record and pays no rent.
+- **Tenant records** are one per stall a holder has (173 in all), at the
+  section's Section 43 rate, and follow the masterlist's numbering: the
+  holder of stall 5 is tenant record 5, and the register lists them in stall
+  order. The masterlist has no phone numbers or inspection dates, so those
+  start blank.
+- **Electric meters** come from the cooperative's calibration sheets and the
+  supplied meter photos, matched to the masterlist's holders by surname and
+  given name: 106 stalls start with a calibration serial. Four photo meters
+  (MS-16, MS-17, MS-18, FS-131) and Ervin Peralta's calibration meter are not
+  carried over, because the masterlist puts someone else on the stall. See
+  [docs/ELECTRIC-METERS.md](docs/ELECTRIC-METERS.md).
+- **Not tenants:** stall 95, the guard station, is held but has no tenant
+  record and pays no rent. The six TEMP rows (flower shop, lumpia, lotto) are
+  held under the Temporary section with no tenant record, since the
+  masterlist names nobody; their rent is ₱0 until the office sets one under
+  Section Rents.
+- **The map.** The layout photographs do not show fish stalls 96–104 and
+  150–158, so the map lists them apart, as it does any stall it cannot place.
+- **Adding a stall** asks only for the section and the stall number. A new
+  stall is added vacant, with LCA and BP blank; its tenant, LCA and BP are
+  recorded when a tenant is added to it under Tenant Records.
 - **New stalls** take their section's code and the next free number
-  (`KS-213`…). Typing just the number (`74`) adds the prefix; a prefix from
+  (`KS-212`…). Typing just the number (`74`) adds the prefix; a prefix from
   another section is refused.
 - **Moving a stall to another section** renumbers it under that section's
   code (`KS-74` → `FS-74`); its tenant record, applications and utility
@@ -237,18 +254,19 @@ The codes live in one place, `SECTION_LIST` in `src/market/directory.ts`.
   comma, and the Add Tenant form shows how it will be listed.
 
 **Upgrading an existing installation: the old data is removed.** The
-directory is the office's latest record of the market, so the first start of
+masterlist is the office's latest record of the market, so the first start of
 this version clears everything recorded before it — stalls, tenants,
 applications, utility bills, violations, verification slips, the logbook and
-the activity feed — and starts again from the directory alone. Only Market
+the activity feed — and starts again from the masterlist alone (the 2nd
+floor vendor list is then added back, as on a new installation). Only Market
 Officers, the office's own roster, is kept, and the sign-in accounts, which are
 stored apart.
 
 Nothing is lost for good: before clearing anything it saves a copy of the
 whole database to
-`backups\market-records-before-market-stall-directory-2026-10b-<date>.db` in
+`backups\market-records-before-stall-masterlist-2026-11-11-<date>.db` in
 the data folder (in a browser, under the
-`pmrms-state-before-market-stall-directory-2026-10b` key), and the one
+`pmrms-state-before-stall-masterlist-2026-11-11` key), and the one
 logbook entry left says where that copy is. If the copy cannot be made,
 nothing is changed and it is tried again at the next start. It runs once per
 directory edition; a backup restored afterwards is respected.
@@ -370,7 +388,7 @@ application history, and the resulting tenant keeps an `applicantId` back-link.
 The Utility Billing module computes electricity and water charges per stall:
 
 - Pick **Electricity** or **Water** — the rate and unit (kWh / cu.m) switch to that utility's preset and stay editable per bill. There is no fixed or service charge: a bill is consumption × rate and nothing else.
-- Choose the **stall number** by typing part of it or of the tenant's name — "ks 2" or "redona" narrows the 194 stalls to KS-2 — then Enter or a click; the arrow keys move through the matches and Escape puts back the stall already chosen. The tenant's name and the electric meter's serial number fill in from the tenant record. **Billed To** stays editable, for a bill made out to a stallkeeper or under a new name — the bill still belongs to the stall's tenancy. The meter box offers every serial from the calibration sheets.
+- Choose the **stall number** by typing part of it or of the tenant's name — "ks 2" or "redona" narrows the stalls to KS-2 — then Enter or a click; the arrow keys move through the matches and Escape puts back the stall already chosen. The tenant's name and the electric meter's serial number fill in from the tenant record. **Billed To** stays editable, for a bill made out to a stallkeeper or under a new name — the bill still belongs to the stall's tenancy. The meter box offers every serial from the calibration sheets.
 - Set the **period covered** with a From and a To date — a bill is read to the day, so a stall that opened mid-month or a meter read early is billed for exactly the days it covers. **Cover all of &lt;month&gt;** fills in the whole month in one click. The day count and the month the bill is filed under are shown under the To date.
 - The **due date** defaults to 15 days after the period ends and moves with the end date until you set one yourself; any date can be set, and a date before the period ends is pointed out rather than refused.
 - Bills are still grouped and de-duplicated by the **month the period ends in**, so "a second electricity bill for this stall this month" is still caught.

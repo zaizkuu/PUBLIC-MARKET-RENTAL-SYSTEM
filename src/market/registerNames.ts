@@ -3,7 +3,10 @@
    ============================================================
 
    The market office's register lists a tenant as SURNAME, GIVEN NAMES in
-   capitals — "LOTEYRO, LEEMAR", "SALVE, NIDA MONTE". The Market Stall
+   capitals — "LOTEYRO, LEEMAR", "SALVE, NIDA MONTE". The masterlist of
+   2026-11-11 already writes names that way, so its holders need no entry
+   here; the table below serves records and backups from the earlier Market
+   Stall Directory, and the meter sheets that used its spellings. The Market Stall
    Directory does not: it writes some names given name first ("Narcisa
    Redona") and others surname first ("Operio Jenefer"), so the surname cannot
    be found by position. Each directory name is therefore set out here by
@@ -22,6 +25,7 @@
    the end — is taken as the surname.
 
    Plain TypeScript with no imports, so the Node test runner loads it as-is.
+   sameHolder() at the end tells whether two spellings name the same person.
    ============================================================ */
 
 export const REGISTER_NAMES: Record<string, string> = {
@@ -197,4 +201,24 @@ export function registerName(name: string): string {
   const surname = words.slice(at).join(' ');
   const given = [...words.slice(0, at), ...tail].join(' ');
   return `${surname}, ${given}`.toUpperCase();
+}
+
+/* Whether two spellings name the same holder: the same surname (spaces
+   aside, so DELA CRUZ is DE LA CRUZ) and a given name starting with the same
+   three letters (NORIDA and NORIDAN). The meter sheets and the earlier
+   directory spell names their own way; this lets their meters follow the
+   holder onto the masterlist without handing one person's meter to another.
+   A given name written "A/B" (two holders) matches either. */
+export function sameHolder(a: string, b: string): boolean {
+  const parts = (name: string) => {
+    const register = registerName(name).replace(/\(.*?\)/g, ' ');
+    const comma = register.indexOf(',');
+    if (comma < 0) return null;
+    const surname = register.slice(0, comma).replace(/[^A-Z]/g, '');
+    const given = register.slice(comma + 1).split('/').map((g) => g.trim().split(/\s+/)[0]?.replace(/[^A-Z]/g, '').slice(0, 3) ?? '').filter(Boolean);
+    return { surname, given };
+  };
+  const x = parts(a), y = parts(b);
+  if (!x || !y || !x.surname || x.surname !== y.surname) return false;
+  return x.given.some((g) => y.given.includes(g));
 }

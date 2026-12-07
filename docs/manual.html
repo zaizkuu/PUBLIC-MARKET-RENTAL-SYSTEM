@@ -1452,24 +1452,23 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
       <div>
         <div style="font-size:30pt;font-weight:800;color:#243B8F;letter-spacing:1px;line-height:1">FS-105</div>
         <p style="margin:6px 0 0;font-size:8.8pt">Two letters for the <strong>section</strong>, then the stall&rsquo;s <strong>number</strong> exactly as the office&rsquo;s layout sheet prints it, with no leading zeros. Typing <code>fs105</code>, <code>FS 105</code> or just <code>105</code> in a search finds it.</p>
-        <p style="margin:6px 0 0;font-size:8.8pt">Ground-floor numbers run through the whole floor (1 to 212), so each number appears once. The 2nd floor starts again at 1, which is why its stalls carry their own code, <code>PS</code>.</p>
+        <p style="margin:6px 0 0;font-size:8.8pt">Ground-floor numbers run through the whole floor (1 to 211, as on the office&rsquo;s masterlist of 11 November 2026), so each number appears once. The 2nd floor starts again at 1, which is why its stalls carry their own code, <code>PS</code>.</p>
       </div>
       <table class="compact" style="margin:0">
         <thead><tr><th style="width:14%">Code</th><th>Section</th><th class="num" style="width:14%">Stalls</th><th class="num" style="width:20%">Rent / month</th></tr></thead>
         <tbody>
-          <tr><td><code>KS</code></td><td>Kakanin</td><td class="num">12</td><td class="num">&#8369;1,000</td></tr>
-          <tr><td><code>DS</code></td><td>Dried Fish/Eggs</td><td class="num">24</td><td class="num">&#8369;1,000</td></tr>
-          <tr><td><code>FD</code></td><td>Fruits/Duma</td><td class="num">12</td><td class="num">&#8369;1,000</td></tr>
-          <tr><td><code>VS</code></td><td>Vegetable</td><td class="num">53</td><td class="num">&#8369;1,000</td></tr>
-          <tr><td><code>FS</code></td><td>Fish</td><td class="num">45</td><td class="num">&#8369;1,000</td></tr>
-          <tr><td><code>CS</code></td><td>Meat &ndash; Chicken</td><td class="num">22</td><td class="num">&#8369;1,500</td></tr>
-          <tr><td><code>MS</code></td><td>Meat &ndash; Carabeef/Beef &amp; Pork</td><td class="num">26</td><td class="num">&#8369;1,500</td></tr>
+          <tr><td><code>KS</code></td><td>Kakanin</td><td class="num">18</td><td class="num">&#8369;1,000</td></tr>
+          <tr><td><code>DS</code></td><td>Dried Fish/Eggs</td><td class="num">10</td><td class="num">&#8369;1,000</td></tr>
+          <tr><td><code>FV</code></td><td>Fruits &amp; Vegetables</td><td class="num">65</td><td class="num">&#8369;1,000</td></tr>
+          <tr><td><code>MS</code></td><td>Meat</td><td class="num">48</td><td class="num">&#8369;1,500</td></tr>
+          <tr><td><code>FS</code></td><td>Fish</td><td class="num">63</td><td class="num">&#8369;1,000</td></tr>
+          <tr><td><code>TS</code></td><td>Temporary</td><td class="num">6</td><td class="num">not yet set</td></tr>
           <tr><td><code>PS</code></td><td>2nd Floor</td><td class="num">53</td><td class="num">not yet set</td></tr>
         </tbody>
       </table>
     </div>
   </div>
-  <div class="figure-cap"><b>Figure 4.1 — Reading a stall ID.</b> Seven ground-floor sections (194 stalls) and the 2nd floor (53 stalls), 247 in all. A new stall takes its section&rsquo;s code and the next free number; a code from another section is refused. Moving a stall to another section renumbers it under that section&rsquo;s code and its tenant, applications and bills follow it.</div>
+  <div class="figure-cap"><b>Figure 4.1 — Reading a stall ID.</b> Six ground-floor sections (210 stalls) and the 2nd floor (53 stalls), 263 in all. A new stall takes its section&rsquo;s code and the next free number; a code from another section is refused. Moving a stall to another section renumbers it under that section&rsquo;s code and its tenant, applications and bills follow it.</div>
 </div>
 
 <h3>4.2 Stall statuses &amp; lifecycle</h3>
@@ -1554,7 +1553,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <table class="compact field-table" style="margin:0">
     <thead><tr><th style="width:30%">Filter</th><th>Options</th></tr></thead>
     <tbody>
-      <tr><td>Market Section</td><td>All · Kakanin · Dried Fish/Eggs · Fruits/Duma · Vegetable · Fish · Meat - Chicken · Meat - Carabeef/Beef &amp; Pork · 2nd Floor</td></tr>
+      <tr><td>Market Section</td><td>All · Kakanin · Dried Fish/Eggs · Fruits &amp; Vegetables · Meat · Fish · Temporary · 2nd Floor</td></tr>
       <tr><td>Status</td><td>All · Occupied · Available · Maintenance · Temporarily Closed · Closed · Abandoned</td></tr>
       <tr><td>Search</td><td>Stall ID, occupant name, or section</td></tr>
     </tbody>
@@ -1592,11 +1591,9 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <div class="step"><div class="step-title">Enter the stall particulars</div>
     <ul>
       <li><strong>Stall ID</strong> — type a specific ID, or leave it blank for automatic assignment</li>
-      <li><strong>Section</strong> — one of the eight sections in §4.1, including 2nd Floor</li>
-      <li><strong>Tenant Name</strong> — required only if you set the status to <em>Occupied</em></li>
-      <li><strong>Status</strong> — normally <em>Available</em> for a newly built stall</li>
-      <li><strong>Business Permit</strong> — With BP, No BP or Not Recorded</li>
+      <li><strong>Section</strong> — one of the sections in §4.1, including 2nd Floor</li>
     </ul>
+    The form asks for nothing else. A new stall is always added as <em>Available</em> (vacant), with LCA and BP blank; its tenant, LCA and BP are recorded when a tenant is added to it under Tenant Records.
   </div>
   <div class="step"><div class="step-title">Save</div>Click <code>Save</code>. The stall is created, a unique ID assigned if you left the field blank, and a logbook entry written automatically.</div>
 </div>
@@ -2502,7 +2499,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 </div>
 
 <p>The <strong>Market floor plan</strong> sits at the top of the Dashboard. It draws the market building in 3D with every stall in place, labelled with its ID and its tenant&rsquo;s surname. It reads the stall and tenant records live: change a tenant or a status anywhere in the system and the plan shows it the next time the Dashboard opens. The plan only shows the records; nothing is changed from it.</p>
-<div class="callout callout-note"><span class="material-symbols-outlined">info</span><div><strong>Positions are schematic.</strong> The ground floor follows the office&rsquo;s own sketch and layout sheets: from the entrance, Kakanin, Vegetables (with Dried Fish/Eggs and Fruits/Duma), Fish, Meat and Chicken on both sides of the hallway. Neighbours and order are right; distances are not measured. The 2nd-floor list has no drawing, so its stalls are set out in number order (§11.5).</div></div>
+<div class="callout callout-note"><span class="material-symbols-outlined">info</span><div><strong>Positions are schematic.</strong> The ground floor follows the office&rsquo;s own sketch and layout sheets: from the entrance, Kakanin, Vegetables (Fruits &amp; Vegetables, Dried Fish/Eggs and the temporary vendors), Fish and Meat on both sides of the hallway. Neighbours and order are right; distances are not measured. The 2nd-floor list has no drawing, so its stalls are set out in number order (§11.5).</div></div>
 
 <h3>11.1 Reading the plan</h3>
 <table class="compact">
@@ -3134,18 +3131,17 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 <table class="compact">
   <thead><tr><th style="width:10%">Code</th><th style="width:30%">Section</th><th class="num" style="width:10%">Stalls</th><th class="num" style="width:10%">Occupied</th><th class="num" style="width:10%">Available</th><th class="num">Other</th></tr></thead>
   <tbody>
-    <tr><td><code>KS</code></td><td>Kakanin</td><td class="num">12</td><td class="num">10</td><td class="num">2</td><td class="num">&mdash;</td></tr>
-    <tr><td><code>DS</code></td><td>Dried Fish/Eggs</td><td class="num">24</td><td class="num">8</td><td class="num">16</td><td class="num">6 are the unnamed open area, 207&ndash;212</td></tr>
-    <tr><td><code>FD</code></td><td>Fruits/Duma</td><td class="num">12</td><td class="num">12</td><td class="num">0</td><td class="num">&mdash;</td></tr>
-    <tr><td><code>VS</code></td><td>Vegetable</td><td class="num">53</td><td class="num">48</td><td class="num">5</td><td class="num">VS-95 is the PNP/guard station</td></tr>
-    <tr><td><code>FS</code></td><td>Fish</td><td class="num">45</td><td class="num">37</td><td class="num">8</td><td class="num">&mdash;</td></tr>
-    <tr><td><code>CS</code></td><td>Meat &ndash; Chicken</td><td class="num">22</td><td class="num">18</td><td class="num">4</td><td class="num">&mdash;</td></tr>
-    <tr><td><code>MS</code></td><td>Meat &ndash; Carabeef/Beef &amp; Pork</td><td class="num">26</td><td class="num">24</td><td class="num">2</td><td class="num">&mdash;</td></tr>
+    <tr><td><code>KS</code></td><td>Kakanin</td><td class="num">18</td><td class="num">12</td><td class="num">6</td><td class="num">KS #179 is &ldquo;no stall&rdquo; on the masterlist</td></tr>
+    <tr><td><code>DS</code></td><td>Dried Fish/Eggs</td><td class="num">10</td><td class="num">5</td><td class="num">5</td><td class="num">&mdash;</td></tr>
+    <tr><td><code>FV</code></td><td>Fruits &amp; Vegetables</td><td class="num">65</td><td class="num">60</td><td class="num">5</td><td class="num">FV-95 is the guard station</td></tr>
+    <tr><td><code>MS</code></td><td>Meat</td><td class="num">48</td><td class="num">43</td><td class="num">5</td><td class="num">&mdash;</td></tr>
+    <tr><td><code>FS</code></td><td>Fish</td><td class="num">63</td><td class="num">54</td><td class="num">9</td><td class="num">&mdash;</td></tr>
+    <tr><td><code>TS</code></td><td>Temporary</td><td class="num">6</td><td class="num">6</td><td class="num">0</td><td class="num">flower shop, lumpia, lotto; no names</td></tr>
     <tr><td><code>PS</code></td><td>2nd Floor</td><td class="num">53</td><td class="num">37</td><td class="num">8</td><td class="num">6 temp. closed, 2 abandoned</td></tr>
-    <tr><td colspan="2"><strong>Total</strong></td><td class="num"><strong>247</strong></td><td class="num"><strong>194</strong></td><td class="num"><strong>45</strong></td><td class="num"><strong>8</strong></td></tr>
+    <tr><td colspan="2"><strong>Total</strong></td><td class="num"><strong>263</strong></td><td class="num"><strong>217</strong></td><td class="num"><strong>38</strong></td><td class="num"><strong>8</strong></td></tr>
   </tbody>
 </table>
-<p style="font-size:8.6pt;color:var(--text-2)">As loaded on a new installation; the live figures are on the Dashboard. Business permit standing: <span class="badge badge-green">With BP</span> 43 (all on the 2nd floor) &nbsp;&middot;&nbsp; <span class="badge badge-gray">Not Recorded</span> 204.</p>
+<p style="font-size:8.6pt;color:var(--text-2)">As loaded on a new installation; the live figures are on the Dashboard. Business permit standing: <span class="badge badge-green">With BP</span> 205 &nbsp;&middot;&nbsp; <span class="badge badge-red">No BP</span> 17 &nbsp;&middot;&nbsp; <span class="badge badge-gray">Not Recorded</span> 41 (vacant stalls, the guard station and part of the 2nd floor).</p>
 
 <h3>C.3 Terms used in this manual</h3>
 <table class="compact field-table">

@@ -1,5 +1,7 @@
 # Electric meter serial numbers
 
+> **Updated for the stall masterlist of 11 November 2026.** The tables below were written against the earlier Market Stall Directory and keep its stall IDs and spellings. Since the masterlist, Fruits/Duma and Vegetable stalls (`FD-`, `VS-`) are `FV-`, Chicken stalls (`CS-`) are `MS-`, and on the lower produce islands the earlier numbers from 172 on are one lower (`VS-185` is now `FV-184`). Meters follow their holder by surname and given name (`sameHolder` in `src/market/registerNames.ts`): **106** stalls start with a calibration serial. Ervin Peralta's meter is not carried over: the masterlist lists stall KS-178 as PELINO, ERVIN with PERALTA in its section column, so the office should confirm who holds it.
+
 Source: the Don Orestes Romualdez Electric Cooperative "Calibration Test Result (1 Phase KWHM - New)" sheets for the market, 27 August – 29 September 2026. The office holds these serials to be the final meter numbers, so the sheets' Findings column is not used.
 
 The data is in `src/market/meters.ts`: every row as printed (`CALIBRATION_ROWS`), and which directory vendor each row belongs to (`ROW_OWNERS`). On starting afresh from the Market Stall Directory, each tenant record takes its stall's meter as its electricity meter number, and utility billing fills it in when the stall is chosen. Every serial below is also offered in the meter number boxes, by number or name.

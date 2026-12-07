@@ -1,6 +1,7 @@
 import { FACILITY_IDS } from './photoLayout';
 import type { PhotoArea } from './photoLayout';
 import { registerName } from './registerNames';
+import { TEMPORARY_CODE } from './directory';
 
 type Owned = { id: string; area: PhotoArea; number: number; status: string; tenant: string };
 
@@ -9,7 +10,8 @@ type Owned = { id: string; area: PhotoArea; number: number; status: string; tena
    as they are rather than reordered like a name. */
 export function ownerLabel(s: Owned): string {
   if (FACILITY_IDS.has(s.id)) return 'PNP / GUARD STATION';
-  if (s.area !== 'upper' && s.number >= 207) return 'NO NAME ON SHEET';
+  /* The masterlist's temporary vendors are named by what they sell, not by a person. */
+  if (s.id.startsWith(`${TEMPORARY_CODE}-`)) return s.tenant.trim().toUpperCase() || 'TEMPORARY';
   if (s.status === 'Available') return 'VACANT';
   const tenant = s.tenant.trim();
   if (!tenant || tenant.startsWith('(')) return (tenant || 'No name recorded').toUpperCase();
@@ -21,15 +23,14 @@ export function ownerLabel(s: Owned): string {
 export function mapName(s: Owned): string {
   if (FACILITY_IDS.has(s.id)) return 'GUARD STATION';
   const full = ownerLabel(s);
-  if (full === 'NO NAME ON SHEET') return 'NO NAME';
   const comma = full.indexOf(',');
   if (comma < 0 || full.startsWith('(')) return full;
   const given = full.slice(comma + 1).trim();
   return given ? `${full.slice(0, comma)}, ${given[0]}.` : full.slice(0, comma);
 }
 
-/* Whether the sheet draws this position as part of a shared strip rather than
-   a partitioned stall (ground floor, dried fish/eggs). */
+/* Whether the layout sheet draws this position as part of a shared strip
+   rather than a partitioned stall (ground floor, lower produce islands). */
 export function isSharedStrip(s: { area: PhotoArea; number: number }): boolean {
   return s.area === 'produce' && (s.number >= 173 && s.number <= 179 || s.number >= 207);
 }

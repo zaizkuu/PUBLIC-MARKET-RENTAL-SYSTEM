@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { buildDirectory } from './directory';
+import { buildDirectory, TEMPORARY_CODE } from './directory';
 import { buildSecondFloor } from './secondFloor';
 import { registerName } from './registerNames';
 import { FACILITY_IDS, FILTER_TINTS, PHOTO_AREAS, PHOTO_COLORS, PHOTO_POSITIONS, SECTION_LABELS, STATUS_COLORS, UPPER_POSITIONS, statusGroup } from './photoLayout';
@@ -14,12 +14,13 @@ import './PhotoFloorPlan.css';
 const PhotoScene=lazy(()=>import('./PhotoScene'));
 
 /* Every stall the map can place: the ground floor from the layout photographs,
-   matched to the directory by number, and the 2nd floor from its vendor list. */
+   matched to the directory by number, and the 2nd floor from its vendor list.
+   A position the masterlist has no stall for (KS #179 says NO STALL) is left
+   off the map. */
 const directory=buildDirectory().stalls;
-const groundMapped:SceneStall[]=PHOTO_POSITIONS.map(position=>{
+const groundMapped:SceneStall[]=PHOTO_POSITIONS.flatMap(position=>{
  const row=directory.find(s=>Number(s.id.split('-')[1])===position.number);
- if(!row)throw new Error(`Photo position ${position.number} has no directory record`);
- return {...position,...row};
+ return row?[{...position,...row}]:[];
 });
 const upperList=buildSecondFloor().stalls;
 const upperMapped:SceneStall[]=UPPER_POSITIONS.map(position=>{
@@ -29,7 +30,7 @@ const upperMapped:SceneStall[]=UPPER_POSITIONS.map(position=>{
 });
 const mapped=[...groundMapped,...upperMapped];
 /* 'All sections' sets the ground floor out as the office sketched it: entrance, then
-   Kakanin, Vegetables, Fish, Meat and Chicken on both sides of one hallway. */
+   Kakanin, Vegetables, Fish and Meat on both sides of one hallway. */
 const overview=buildOverview(groundMapped);
 const inOverview=(s:SceneStall):SceneStall=>({...s,...overview.slots.get(s.id)});
 const onMap=new Set(mapped.map(s=>s.id));
@@ -114,7 +115,7 @@ export default function PhotoFloorPlan({existingStalls,tenants=[],onViewStall}:{
     <div className="photo-card-body" aria-live="polite">{chosen?<>
     <span className="photo-eyebrow">{FACILITY_IDS.has(chosen.id)?'MARKET FACILITY':floorOf(chosen)==='upper'?'2ND FLOOR STALL':'GROUND FLOOR STALL'}</span>
     <h4>{chosen.id}</h4>
-    {(()=>{const statusText=FACILITY_IDS.has(chosen.id)?'Guard station':isSharedStrip(chosen)&&chosen.number>=207?'Unlabelled shared area':chosen.status==='Available'?'Vacant':chosen.status;
+    {(()=>{const statusText=FACILITY_IDS.has(chosen.id)?'Guard station':chosen.id.startsWith(`${TEMPORARY_CODE}-`)?'Temporary vendor':chosen.status==='Available'?'Vacant':chosen.status;
      const dot=FACILITY_IDS.has(chosen.id)?'#8296aa':STATUS_COLORS[chosen.status]??FILTER_TINTS[statusGroup(chosen.status)];
      return <div className="photo-facts">
       <div className="photo-owner photo-fact"><span className="material-symbols-outlined" aria-hidden="true">person</span><div><span>Tenant / stallholder</span><strong>{ownerLabel(chosen)}</strong></div></div>
@@ -133,7 +134,7 @@ export default function PhotoFloorPlan({existingStalls,tenants=[],onViewStall}:{
   <p className="photo-footnote">{floor==='upper'
    ?'The 2nd floor list (as of September 30, 2026) gives stall numbers but no layout drawing, so its stalls are set out schematically in number order. Tenant names and occupancy update automatically from rental records.'
    :area==='all'
-    ?'All sections follow the market office’s sketch: from the entrance, Kakanin, Vegetables (with dried fish/eggs and fruits/duma), Fish, Meat and Chicken on both sides of the hallway. Stalls keep the layout sheets’ order and neighbours, read from the Kakanin end, with long sheet rows folded to fit the blocks; distances are schematic. Choose a section to see its stalls exactly as the layout sheets place them. Tenant names and occupancy update automatically from rental records.'
+    ?'All sections follow the market office’s sketch: from the entrance, Kakanin, Vegetables (fruits & vegetables, dried fish/eggs and the temporary vendors), Fish and Meat on both sides of the hallway. Stalls keep the layout sheets’ order and neighbours, read from the Kakanin end, with long sheet rows folded to fit the blocks; distances are schematic. Choose a section to see its stalls exactly as the layout sheets place them. Tenant names and occupancy update automatically from rental records.'
     :'Arrangement follows the supplied layout sheets. Dimensions are schematic. Tenant names and occupancy update automatically from rental records. Handwritten layout uncertainties appear in the stall details.'}</p>
   {unplaced.length>0&&<p className="photo-footnote photo-unplaced" role="note"><strong>Not on the map:</strong> {unplaced.length===1?'1 tenant holds a stall':`${unplaced.length} tenants hold stalls`} that the floor plan has no place for — {unplaced.map(t=>`${registerName(t.name)} (${t.stallId})`).join('; ')}.</p>}
  </section>;
