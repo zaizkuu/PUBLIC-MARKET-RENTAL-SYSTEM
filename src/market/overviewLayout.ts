@@ -6,7 +6,7 @@
    straight down the middle to the far wall, with the same run of sections on
    both sides of it, nearest the entrance first:
 
-     Kakanin → Vegetables (with fruits/duma and dried fish/eggs) → Fish → Meat → Chicken
+     Kakanin → Vegetables (fruits & vegetables, dried fish/eggs, temporary) → Fish → Meat
 
    The stalls keep the order of the layout sheets (photoLayout.ts), so they
    sit beside the same neighbours wherever the sketch's blocks allow. The
@@ -16,14 +16,14 @@
    sheets side by side as the market map has always shown them.
 
    Each section then goes to the two sides of the hallway. Where the two sides
-   of the sheet's own aisle fit the block (fish, meat and chicken), the top
+   of the sheet's own aisle fit the block (fish and meat), the top
    side goes on the right of the hallway and the bottom side on the left, so
    facing rows still face each other. Otherwise the section is split evenly in
    sheet order, the first half (the top rows) on the right. Each side is laid
    into the block's rows from the entrance inward, each row from the hallway
    outward, long sheet rows folded to the block's width. Within Vegetables that
-   puts dried fish/eggs nearest Kakanin, then fruits/duma, then vegetables, as
-   on the sheet. The rows stand across the hall, back to back in pairs with an
+   puts the temporary vendors and dried fish/eggs nearest Kakanin, then fruits
+   & vegetables. The rows stand across the hall, back to back in pairs with an
    aisle between pairs. Distances are schematic, like the sketch.
 
    Plain TypeScript with no imports, so the Node test runner can load it. */
@@ -50,7 +50,7 @@ export type OverviewPlan = {
 
 const COL = 1.9, W = 1.8, D = 1.7;
 const AISLE = 1.5;        // between two pairs of rows
-const CROSS = 2.6;        // between Kakanin, Vegetables and Fish/Meat/Chicken
+const CROSS = 2.6;        // between Kakanin, Vegetables and Fish/Meat
 const HALL = 6;           // the hallway
 const CLEAR = 1.2;        // from the hallway to the nearest stall
 const MARGIN = 2.5;       // floor round the stalls, inside the walkway
@@ -61,10 +61,10 @@ const WIDEST = 6;         // stalls in the longest row
 /* Nearest the entrance first. A block is one outlined box on the sketch. */
 const BLOCKS: { key: string; codes: string[]; perRow: number; tone: string }[] = [
   { key: 'kakanin', codes: ['KS'], perRow: 3, tone: '#ddd8e3' },
-  { key: 'vegetables', codes: ['DS', 'FD', 'VS'], perRow: 6, tone: '#dcdbcf' },
-  { key: 'fish-meat-chicken', codes: ['FS', 'MS', 'CS'], perRow: 6, tone: '#d5d9da' },
+  { key: 'vegetables', codes: ['TS', 'DS', 'FV'], perRow: 6, tone: '#dcdbcf' },
+  { key: 'fish-meat', codes: ['FS', 'MS'], perRow: 6, tone: '#d5d9da' },
 ];
-const BOARDS: Record<string, string> = { KS: 'KAKANIN', VS: 'VEGETABLES', FS: 'FISH', MS: 'MEAT', CS: 'CHICKEN' };
+const BOARDS: Record<string, string> = { KS: 'KAKANIN', FV: 'VEGETABLES', FS: 'FISH', MS: 'MEAT' };
 /* The two fish sheets side by side, row A to the left of row B, as the map shows them. */
 const SHEET_X: Record<string, number> = { 'fish-b': 27 };
 
@@ -113,12 +113,12 @@ export function buildOverview(stalls: { id: string; area: string; x: number; z: 
       const ids = byCode.get(code) ?? [];
       if (!ids.length) continue;
       /* The sheet's own two sides of its aisle go to the two sides of the hallway
-         when that takes no more rows than an even split (fish, meat, chicken);
+         when that takes no more rows than an even split (fish, meat);
          otherwise the section is split evenly in sheet order. */
       const top = ids.filter((id) => onTop.has(id)), bottom = ids.filter((id) => !onTop.has(id));
       const even = Math.ceil(Math.ceil(ids.length / 2) / block.perRow);
       const bySheet = Math.ceil(Math.max(top.length, bottom.length) / block.perRow);
-      const sheetSides = top.length > 0 && bottom.length > 0 && bySheet <= even;
+      const sheetSides = top.length > 0 && bottom.length > 0 && bySheet <= even && Math.abs(top.length - bottom.length) <= 3;
       const half = Math.ceil(ids.length / 2);
       const [rightIds, leftIds] = sheetSides ? [top, bottom] : [ids.slice(0, half), ids.slice(half)];
       const count = sheetSides ? bySheet : even;

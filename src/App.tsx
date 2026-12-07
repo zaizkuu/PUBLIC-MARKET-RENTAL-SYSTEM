@@ -20,7 +20,7 @@ import { usePaperZoom, PaperSizePicker, PAPER, PAPER_SIZES, applyPrintPaper } fr
 import type { PaperSize } from './printPreview';
 import {
   SECTION_LIST, SECTION_NAMES, buildDirectory, sectionInfo,
-  parseStallId, renumberForSection, nextStallNumber, stallIdFor, compareStallNumbers, DIRECTORY_EDITION,
+  parseStallId, renumberForSection, nextStallNumber, stallIdFor, compareStallNumbers, DIRECTORY_EDITION, DIRECTORY_SOURCE,
 } from './market/directory';
 import { electricMetersByStall, meterSuggestions } from './market/meters';
 import { OFFICE_ORDER_STAFF, ROSTER_EDITION, SUPERVISOR, missingStaff, nameKey, placeStaff } from './market/officeOrders';
@@ -335,7 +335,7 @@ type ActivityItem = {
 
 const ITEMS_PER_PAGE = 15;
 const MAX_ACTIVITIES = 50;
-/* The seven sections of the Market Stall Directory, with their stall-ID codes
+/* The sections of the stall masterlist, with their stall-ID codes
    (Kakanin is KS, and so on) — see src/market/directory.ts. */
 const SECTIONS = SECTION_NAMES;
 const STALL_STATUSES: StallStatus[] = ['Occupied', 'Available', 'Maintenance', 'Temporarily Closed', 'Closed', 'Abandoned'];
@@ -652,9 +652,10 @@ const STALL_RATE_SCHEDULE: Array<{
   { description: 'Tables (during market days)', stalls: null, area: '', perSqM: null, monthly: null, perMarketDay: 40 },
 ];
 
-/* The monthly rate a stall pays, worked out from its section code. Chicken
-   stalls are charged as meat stalls, which is how the schedule lists them; the
-   rate per section is kept beside its code in src/market/directory.ts. */
+/* The monthly rate a stall pays, worked out from its section code. The
+   masterlist lists chicken stalls under Meat, which is also how the schedule
+   charges them; the rate per section is kept beside its code in
+   src/market/directory.ts. */
 function monthlyRentForStall(stallId: string): number {
   return sectionRateForStallId(activeSectionRents, stallId);
 }
@@ -698,13 +699,14 @@ function monthlyRentForSection(section: string, stalls: Stall[]): number {
    Initial Data
    ============================================================ */
 
-/* The register opens on the Market Stall Directory the office compiled from
-   its final layout sheets: 194 stalls in seven sections, each vendor as the
+/* The register opens on the office's stall masterlist of 11 November 2026:
+   stalls 1–211 in the sections it lists, each holder as the
    sheet prints them (see src/market/directory.ts). A vendor holding several
    stalls has a tenant record per stall, which is how each one is billed.
 
-   The directory records no contact details, permits or inspection dates, so
-   those start blank — 'Not Recorded' and '-' — for the office to fill in. */
+   The masterlist's W/LCA and BP columns tick LCA and BP on each stall. It
+   records no contact details or inspection dates, so those start blank for
+   the office to fill in. */
 
 /* Tenant records for the directory's vendors, each numbered by its stall's
    number in the directory: the vendor on stall 5 is tenant record 5. The
@@ -741,7 +743,7 @@ const initialState = {
   applicants: [] as Applicant[],
   tenants: directoryTenants(),
   endedTenancies: [] as EndedTenancy[],
-  stalls: buildDirectory().stalls.map((s) => ({ ...s, ownRent: 0, lca: false })) as Stall[],
+  stalls: buildDirectory().stalls.map((s) => ({ ...s, ownRent: 0 })) as Stall[],
   violations: [] as Violation[],
 
   /* What each section charges a month, editable from Stall Management. */
@@ -1104,7 +1106,7 @@ function stateFrom(raw: unknown | null): AppState {
   try { return mergeState(raw); } catch { return initialState; }
 }
 
-/* Starts an installation over on the Market Stall Directory, once. The
+/* Starts an installation over on the stall masterlist, once. The
    directory is the office's latest word on the market, so nothing recorded
    before it is carried forward: stalls, tenants, applications, bills,
    violations, verification slips, the logbook and the activity feed all
@@ -1119,13 +1121,13 @@ function freshFromDirectory(previous: AppState, copyAt: string): AppState {
   resetIdCounters();
   const { stalls } = buildDirectory();
   const tenants = directoryTenants();
-  const details = `Records started afresh from the Market Stall Directory: ${stalls.length} stalls in ${SECTION_LIST.length} sections and ${tenants.length} tenant records. `
+  const details = `Records started afresh from the stall ${DIRECTORY_SOURCE}: ${stalls.length} stalls in ${SECTION_LIST.length} sections and ${tenants.length} tenant records. `
     + `Everything recorded before it — ${previous.stalls.length} stalls, ${previous.tenants.length} tenants, ${previous.utilities.length} bills, ${previous.violations.length} violations, ${previous.applicants.length} applications and ${previous.logs.length} logbook entries — was cleared; a copy was saved to ${copyAt}.`;
   return {
     ...initialState,
     officers: previous.officers,
     logs: [{ id: nextId('LOG', []), date: todayIso(), time: nowTimeStr(), type: 'Announcement', details, recordedBy: 'System update' }],
-    activities: [{ id: `ACT-${Date.now()}-dir`, icon: 'storefront', iconColor: 'blue', highlight: 'Market Stall Directory', text: ` loaded — ${stalls.length} stalls in ${SECTION_LIST.length} sections.`, time: 'Just now' }],
+    activities: [{ id: `ACT-${Date.now()}-dir`, icon: 'storefront', iconColor: 'blue', highlight: 'Stall masterlist', text: ` loaded — ${stalls.length} stalls in ${SECTION_LIST.length} sections.`, time: 'Just now' }],
   };
 }
 
@@ -5552,13 +5554,13 @@ function ConfirmDialog({ icon, iconStyle, title, description, confirmLabel, conf
    Add Forms
    ============================================================ */
 
+/* A new stall goes on the register empty: Available, nobody on it, LCA and BP
+   blank. Its tenant, LCA and BP are recorded when a tenant is added to it
+   (Tenant Records › Add Tenant), so the stall and the tenant record cannot
+   disagree about who holds it. */
 export function AddStallForm({ existingIds, onSubmit, onCancel }: { existingIds: string[]; onSubmit: (s: Stall) => void; onCancel: () => void }) {
   const [id, setId] = useState('');
   const [section, setSection] = useState(SECTIONS[0]);
-  const [tenant, setTenant] = useState('');
-  const [status, setStatus] = useState<StallStatus>('Available');
-  const [permit, setPermit] = useState<PermitStatus>('Not Recorded');
-  const [lca, setLca] = useState(false);
   const [error, setError] = useState('');
 
   /* A new stall takes its section's code and the next number on the layout,
@@ -5567,10 +5569,6 @@ export function AddStallForm({ existingIds, onSubmit, onCancel }: { existingIds:
   const suggestedId = stallIdFor(code, nextStallNumber(existingIds, sectionInfo(section)?.floor ?? 1));
 
   const handleSubmit = () => {
-    if (HELD_STATUSES.includes(status) && !tenant.trim()) {
-      setError('Enter the tenant holding this stall, or set the status to Available.');
-      return;
-    }
     const parsed = id.trim() ? parseStallId(id, section) : { id: suggestedId };
     if ('error' in parsed) { setError(parsed.error); return; }
     const stallId = parsed.id;
@@ -5578,7 +5576,7 @@ export function AddStallForm({ existingIds, onSubmit, onCancel }: { existingIds:
       setError(`Stall ${stallId} already exists. Use a different stall number.`);
       return;
     }
-    onSubmit({ id: stallId, section, tenant: status === 'Available' ? 'Vacant' : (tenant.trim() || 'Vacant'), status, permit, lastInspection: status === 'Available' ? '-' : todayStr(), note: '', ownRent: 0, lca });
+    onSubmit({ id: stallId, section, tenant: 'Vacant', status: 'Available', permit: 'Not Recorded', lastInspection: '-', note: '', ownRent: 0, lca: false });
   };
 
   return (
@@ -5591,14 +5589,7 @@ export function AddStallForm({ existingIds, onSubmit, onCancel }: { existingIds:
           <span id="add-stall-id-hint" className="form-hint">Type the stall number on the layout — it takes the {code}- prefix of the section.</span>
         </div>
       </div>
-      <div className="form-row">
-        <div className="form-group"><label className="form-label">Tenant{status === 'Occupied' ? ' *' : ''}</label><input className="form-input" placeholder={status === 'Occupied' ? 'Required for an occupied stall' : 'Leave blank if vacant'} value={tenant} onChange={(e) => { setTenant(e.target.value); setError(''); }} /></div>
-        <div className="form-group"><label className="form-label">Status</label><select className="form-select" value={status} onChange={(e) => { setStatus(e.target.value as StallStatus); setError(''); }}>{STALL_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
-      </div>
-      <div className="form-row">
-        <ChecksField lca={lca} bp={permit === 'With BP'} bpUnset={permit === 'Not Recorded'} onLca={setLca} onBp={(v) => setPermit(v ? 'With BP' : 'No BP')} />
-        <div className="form-group" />
-      </div>
+      <p className="form-hint">The stall is added as vacant. Its tenant, LCA and BP are recorded when a tenant is added to it under Tenant Records.</p>
       {error && <div className="form-error"><span className="material-symbols-outlined">error</span>{error}</div>}
       <div className="modal-footer" style={{ padding: 0, borderTop: 'none', justifyContent: 'flex-end' }}><button className="btn-outline" onClick={onCancel}>Cancel</button><button className="btn-primary" onClick={handleSubmit}>Add Stall</button></div>
     </div>
@@ -8879,10 +8870,10 @@ async function startUp(): Promise<BootData> {
       await replaceAll(fresh, currentIdCounters(), DIRECTORY_EDITION);
       state = fresh;
       dataset = DIRECTORY_EDITION;
-      notice = `The records now hold only the Market Stall Directory — ${state.stalls.length} stalls, ${state.tenants.length} tenants. Everything from before was cleared; a copy was saved to ${copyAt}.`;
+      notice = `The records now hold only the stall ${DIRECTORY_SOURCE} — ${state.stalls.length} stalls, ${state.tenants.length} tenants. Everything from before was cleared; a copy was saved to ${copyAt}.`;
     } catch (error) {
       seedIdCounters(loaded.idCounters);
-      notice = `The records were not updated to the Market Stall Directory, because a safety copy of the current records could not be made first (${error instanceof Error ? error.message : 'unknown error'}). Nothing was changed; it will be tried again at the next start.`;
+      notice = `The records were not updated to the stall ${DIRECTORY_SOURCE}, because a safety copy of the current records could not be made first (${error instanceof Error ? error.message : 'unknown error'}). Nothing was changed; it will be tried again at the next start.`;
     }
   }
   /* A board kept from before the Mayor's office orders gets their staff once.

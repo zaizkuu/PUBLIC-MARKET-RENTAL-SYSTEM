@@ -3,10 +3,15 @@ import assert from 'node:assert/strict';
 import { PHOTO_POSITIONS, PHOTO_FEATURES } from '../src/market/photoLayout.ts';
 import { buildDirectory } from '../src/market/directory.ts';
 
-test('every numbered directory position appears exactly once in the photo layout',()=>{
+test('every photographed position appears once, and matches a masterlist stall where there is one',()=>{
  const numbers=PHOTO_POSITIONS.map(s=>s.number).sort((a,b)=>a-b);
  assert.equal(new Set(numbers).size,numbers.length);
- assert.deepEqual(numbers,buildDirectory().stalls.map(s=>Number(s.id.split('-')[1])).sort((a,b)=>a-b));
+ const listed=new Set(buildDirectory().stalls.map(s=>Number(s.id.split('-')[1])));
+ /* KS #179 is NO STALL on the masterlist, which ends at 211: those positions stay empty. */
+ assert.deepEqual(numbers.filter(n=>!listed.has(n)),[179,212]);
+ /* The layout photographs do not show fish 96–104 and 150–158; the map lists them apart. */
+ const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+ assert.deepEqual([...listed].filter(n=>!numbers.includes(n)).sort((a,b)=>a-b),[...range(96,104),...range(150,158)]);
 });
 test('stalls and photographed facilities never overlap',()=>{
  const all=[...PHOTO_POSITIONS,...PHOTO_FEATURES];

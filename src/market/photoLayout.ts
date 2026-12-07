@@ -9,8 +9,8 @@ export type PhotoView = PhotoArea | 'all';
 // `face` is the way a counter opens: 1 (or left out) toward the street, -1 away from it.
 export type PhotoPosition = { number: number; area: PhotoArea; x: number; z: number; w: number; d: number; face?: 1 | -1 };
 export const PHOTO_AREAS: { id: PhotoArea; name: string; caption: string }[] = [
-  { id: 'produce', name: 'Vegetable & dry goods', caption: 'Vegetable, fruits/duma, dried fish/eggs and kakanin · photos 1–2' },
-  { id: 'meat', name: 'Chicken, beef & pork', caption: 'Two facing rows · photos 3–4' },
+  { id: 'produce', name: 'Vegetable & dry goods', caption: 'Fruits & vegetables, dried fish/eggs, kakanin and temporary vendors · photos 1–2' },
+  { id: 'meat', name: 'Meat', caption: 'Two facing rows · photos 3–4' },
   { id: 'fish-a', name: 'Fish · 105–116 / 138–149', caption: 'Two facing rows with the left access gap · photo 5' },
   { id: 'fish-b', name: 'Fish · 117–137', caption: 'Power room, stairs and facing stalls · photo 6' },
 ];
@@ -30,7 +30,7 @@ for(let n=173;n<=179;n++)add(n,'produce',col(14)+(n-173)*1.16,7.4,1.08);
 for(let n=193;n>=180;n--)add(n,'produce',col(193-n),9.2);
 for(let n=194;n<=207;n++)add(n,'produce',col(n-194),11);
 for(let n=208;n<=212;n++)add(n,'produce',col(14)+(n-208)*1.63,11,1.5);
-// Chicken continues directly into the red meat rows across sheets 3 and 4.
+// The meat rows (once chicken, then beef & pork) run on across sheets 3 and 4.
 for(let n=38;n>=15;n--)add(n,'meat',(38-n)*1.9+(n<=27?.65:0),0);
 for(let n=39;n<=62;n++)add(n,'meat',(n-39)*1.9+(n>=50?.65:0),4);
 for(let n=116;n>=105;n--)add(n,'fish-a',(116-n)*1.9+(n<116?.65:0),0);
@@ -44,8 +44,8 @@ export const PHOTO_FEATURES = [
   {area:'fish-b',label:'STAIRS',x:3.8,z:0,w:5.6,d:1.7},
   {area:'fish-b',label:'POWER ROOM',x:-2,z:0,w:1.1,d:5.7},
 ] as const;
-export const PHOTO_COLORS: Record<string,string> = { VS:'#7caa3d', FD:'#a3b739', DS:'#ca8f6d', KS:'#9f8bc1', CS:'#d4ae30', MS:'#c95e67', FS:'#63a9cb', PS:'#3f9a92' };
-export const SECTION_LABELS: Record<string,string> = { VS:'Vegetable', FD:'Fruits/Duma', DS:'Dried fish/Eggs', KS:'Kakanin', CS:'Chicken', MS:'Beef & Pork', FS:'Fish', PS:'2nd Floor' };
+export const PHOTO_COLORS: Record<string,string> = { FV:'#7caa3d', DS:'#ca8f6d', KS:'#9f8bc1', TS:'#d4ae30', MS:'#c95e67', FS:'#63a9cb', PS:'#3f9a92' };
+export const SECTION_LABELS: Record<string,string> = { FV:'Fruits & Vegetables', DS:'Dried fish/Eggs', KS:'Kakanin', TS:'Temporary', MS:'Meat', FS:'Fish', PS:'2nd Floor' };
 
 // The 2nd floor. Its vendor list (secondFloor.ts) gives stall numbers but no
 // drawing, so the stalls are set out schematically in number order: a wall
@@ -58,7 +58,7 @@ const range = (from: number, to: number) => Array.from({ length: to - from + 1 }
   .forEach(([numbers, z]) => numbers.forEach((number, i) => UPPER_POSITIONS.push({ number, area: 'upper', x: upperCol(i), z, w: 1.8, d: 1.7 })));
 
 // Stalls on the layout that are not rented to anyone.
-export const FACILITY_IDS = new Set(['VS-95']);
+export const FACILITY_IDS = new Set(['FV-95']);
 
 // Occupancy as the map groups it. "Not operating" covers every status where a
 // stall is held but not trading, or not usable.

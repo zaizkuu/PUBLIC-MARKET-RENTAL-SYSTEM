@@ -9,7 +9,8 @@ test('every directory section starts on its Section 43 rate, and saved rates win
   const rates = normalizeSectionRents([{ id: 'Fish', rent: 1200 }, { id: 'Annex', rent: 800 }]);
   assert.equal(sectionRate(rates, 'Fish'), 1200);
   assert.equal(sectionRate(rates, 'Kakanin'), 1000);
-  assert.equal(sectionRate(rates, 'Meat - Chicken'), 1500);
+  assert.equal(sectionRate(rates, 'Meat'), 1500);
+  assert.equal(sectionRate(rates, 'Temporary'), 0);
   assert.equal(sectionRate(rates, 'Annex'), 800);
   assert.equal(sectionRateForStallId(rates, 'FS-12'), 1200);
   assert.equal(normalizeSectionRents(undefined).length, defaultSectionRents().length);

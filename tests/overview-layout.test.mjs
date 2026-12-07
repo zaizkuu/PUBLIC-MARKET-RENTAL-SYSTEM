@@ -6,7 +6,8 @@ import { PHOTO_POSITIONS } from '../src/market/photoLayout.ts';
 
 /* The ground floor's stalls where the layout sheets put them, as the map passes them in. */
 const directory = buildDirectory().stalls;
-const stalls = PHOTO_POSITIONS.map((p) => ({ ...p, id: directory.find((s) => Number(s.id.split('-')[1]) === p.number).id }));
+/* A position the masterlist has no stall for (KS #179, 212) stays off the map. */
+const stalls = PHOTO_POSITIONS.flatMap((p) => { const row = directory.find((s) => Number(s.id.split('-')[1]) === p.number); return row ? [{ ...p, id: row.id }] : []; });
 const plan = buildOverview(stalls);
 const slots = [...plan.slots.entries()].map(([id, s]) => ({ id, code: id.split('-')[0], number: Number(id.split('-')[1]), ...s }));
 const overlaps = (a, b) => a.x < b.x + b.w - 0.001 && a.x + a.w > b.x + 0.001 && a.z < b.z + b.d - 0.001 && a.z + a.d > b.z + 0.001;
@@ -26,8 +27,8 @@ test('stalls never overlap each other, the hallway or the entrance, and stay on 
   }
 });
 
-test('from the entrance: Kakanin, then Vegetables, then Fish, Meat and Chicken, on both sides of the hallway', () => {
-  const order = [['KS'], ['VS', 'FD', 'DS'], ['FS'], ['MS'], ['CS']];
+test('from the entrance: Kakanin, then Vegetables, then Fish and Meat, on both sides of the hallway', () => {
+  const order = [['KS'], ['FV', 'DS', 'TS'], ['FS'], ['MS']];
   for (const side of ['left', 'right']) {
     const groups = order.map((codes) => slots.filter((s) => s.side === side && codes.includes(s.code)));
     groups.forEach((g, i) => assert.ok(g.length > 0, `${order[i].join('/')} has no stalls on the ${side}`));
@@ -40,7 +41,7 @@ test('from the entrance: Kakanin, then Vegetables, then Fish, Meat and Chicken, 
     const besideHallway = s.side === 'left' ? s.x + s.w <= plan.hallway.x : s.x >= plan.hallway.x + plan.hallway.w;
     assert.ok(besideHallway, `${s.id} is on the wrong side of the hallway`);
   }
-  assert.deepEqual(plan.boards.toSorted((a, b) => b.z - a.z).map((b) => b.text), ['KAKANIN', 'VEGETABLES', 'FISH', 'MEAT', 'CHICKEN']);
+  assert.deepEqual(plan.boards.toSorted((a, b) => b.z - a.z).map((b) => b.text), ['KAKANIN', 'VEGETABLES', 'FISH', 'MEAT']);
 });
 
 test('each section is split evenly between the sides of the hallway', () => {
@@ -55,11 +56,10 @@ test('stalls keep the order and neighbours of the layout sheets', () => {
   const sideOf = (ids) => [...new Set(ids.map((id) => at(id).side))];
   const range = (code, from, to) => Array.from({ length: to - from + 1 }, (_, i) => `${code}-${from + i}`);
   /* Facing rows on the meat and fish sheets face each other across the hallway. */
-  assert.deepEqual(sideOf(range('MS', 15, 27)), ['right']); assert.deepEqual(sideOf(range('MS', 50, 62)), ['left']);
-  assert.deepEqual(sideOf(range('CS', 28, 38)), ['right']); assert.deepEqual(sideOf(range('CS', 39, 49)), ['left']);
+  assert.deepEqual(sideOf(range('MS', 15, 38)), ['right']); assert.deepEqual(sideOf(range('MS', 39, 62)), ['left']);
   assert.deepEqual(sideOf(range('FS', 105, 125)), ['right']); assert.deepEqual(sideOf(range('FS', 126, 149)), ['left']);
   /* Neighbours on a sheet row stand side by side in the same row. */
-  for (const [a, b] of [['KS-1', 'KS-2'], ['KS-2', 'KS-3'], ['MS-15', 'MS-16'], ['CS-28', 'CS-29'], ['FS-117', 'FS-118'], ['FS-108', 'FS-109'], ['VS-11', 'VS-12'], ['DS-5', 'DS-6'], ['FD-7', 'FD-8']]) {
+  for (const [a, b] of [['KS-1', 'KS-2'], ['KS-2', 'KS-3'], ['MS-15', 'MS-16'], ['MS-28', 'MS-29'], ['FS-117', 'FS-118'], ['FS-108', 'FS-109'], ['FV-11', 'FV-12'], ['DS-5', 'DS-6'], ['FV-7', 'FV-8']]) {
     assert.equal(at(a).z, at(b).z, `${a} and ${b} are not in one row`);
     assert.ok(Math.abs(Math.abs(at(a).x - at(b).x) - 1.9) < 0.001, `${a} and ${b} are not side by side`);
   }
@@ -67,11 +67,11 @@ test('stalls keep the order and neighbours of the layout sheets', () => {
   const kakanin = slots.filter((s) => s.code === 'KS' && s.side === 'right');
   assert.equal(at('KS-1').z, Math.max(...kakanin.map((s) => s.z)));
   assert.ok(Math.abs(at('KS-1').x - (plan.hallway.x + plan.hallway.w)) < 1.5, 'KS-1 is beside the hallway');
-  /* In Vegetables, dried fish/eggs come first from the entrance, then fruits/duma, then vegetables. */
+  /* In Vegetables, the temporary vendors and dried fish/eggs come first from the entrance, then fruits & vegetables. */
   for (const side of ['left', 'right']) {
     const near = (code) => Math.min(...slots.filter((s) => s.code === code && s.side === side).map((s) => s.z));
     const far = (code) => Math.max(...slots.filter((s) => s.code === code && s.side === side).map((s) => s.z));
-    assert.ok(far('FD') < near('DS') && far('VS') < near('FD'), `Vegetables are out of the sheet's order on the ${side}`);
+    assert.ok(far('DS') < near('TS') && far('FV') < near('DS'), `Vegetables are out of the sheet's order on the ${side}`);
   }
 });
 
