@@ -1,85 +1,310 @@
 /**
  * generate-manual-pdf.mjs
- * Renders docs/manual.html into the printed operator's manual.
+ * Renders docs/manual.html into the printed, book-bound operator's manual.
  *
- * The manual is laid out as one continuous document rather than a page per
- * chapter, so that no page ends half empty. Puppeteer supplies the running
- * header and footer; everything else comes from the stylesheet in the HTML.
+ * The HTML is the single source. For print, docs/manual-book.css is laid
+ * over it and the page is rearranged in the browser before printing:
+ *
+ *   - a front cover, a blank inside cover and a back cover;
+ *   - each part gets an opening page, each chapter starts on a right-hand
+ *     page, and a chapter's running head names it;
+ *   - the table of contents is rebuilt from the headings, with page numbers.
+ *
+ * Page numbers come from a first, throw-away print: every contents entry is a
+ * link, and the page each link lands on is read back from that PDF with
+ * pdf-lib. The second print fills the numbers in. Both prints lay out
+ * identically, because the numbers' space is reserved in the first.
  *
  * Usage:  node scripts/generate-manual-pdf.mjs
+ *         (set PUPPETEER_EXECUTABLE_PATH to use a Chrome already installed)
  * Output: docs/PMRMS_User_Manual.pdf
  */
 
 import puppeteer from 'puppeteer';
+import { PDFDocument, PDFName, PDFArray, PDFDict, PDFRef, PDFString, PDFHexString } from 'pdf-lib';
+import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
+const htmlPath = path.join(projectRoot, 'docs', 'manual.html');
+const cssPath = path.join(projectRoot, 'docs', 'manual-book.css');
+const outputPath = path.join(projectRoot, 'docs', 'PMRMS_User_Manual.pdf');
 
-/* Fonts are vendored under public/fonts, so the manual builds with no network.
-   Inter is the text face; the running head is set in it too. */
-const HEADER = `
-  <div style="width:100%;font-size:7pt;font-family:Inter,system-ui,sans-serif;color:#8b93a5;
-              padding:0 14mm;margin-top:6mm;display:flex;justify-content:space-between;
-              align-items:center;border-bottom:0.5pt solid #dfe3ec;padding-bottom:2mm;">
-    <span style="font-weight:700;color:#243B8F;">Public Market Rental Monitoring System</span>
-    <span>Operator&rsquo;s User Manual &middot; Municipality of Tanauan, Leyte</span>
-  </div>
-`;
+/* Runs inside the page: turn the continuous manual into a book. */
+function makeBook() {
+  const body = document.body;
+  const q = (sel, root = document) => root.querySelector(sel);
+  const qa = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  const cssString = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
-const FOOTER = `
-  <div style="width:100%;font-size:7pt;font-family:Inter,system-ui,sans-serif;color:#8b93a5;
-              padding:0 14mm;margin-bottom:5mm;display:flex;justify-content:space-between;
-              align-items:center;border-top:0.5pt solid #dfe3ec;padding-top:2mm;">
-    <span>PMRMS-UM-001 &middot; v1.1 &middot; Controlled &mdash; for Market Office use</span>
-    <span style="font-weight:700;color:#243B8F;">
-      <span class="pageNumber"></span> / <span class="totalPages"></span>
-    </span>
-  </div>
-`;
+  /* ---- covers ---- */
+  const cover = q('.cover');
+  const edition = document.createElement('div');
+  edition.className = 'cover-edition';
+  edition.innerHTML = 'Bound edition &nbsp;·&nbsp; <b>System version 0.4.0</b>';
+  q('.cover-badge', cover).parentElement.after(edition);
+  const verso = document.createElement('div');
+  verso.className = 'cover-verso';
+  cover.after(verso);
+
+  /* ---- front matter: everything up to the old contents ---- */
+  const oldBreak = q('.break-before');
+  const front = document.createElement('section');
+  front.className = 'front';
+  front.id = 'front';
+  front.dataset.side = 'right';
+  front.style.page = 'front';
+  while (verso.nextSibling && verso.nextSibling !== oldBreak) front.appendChild(verso.nextSibling);
+  verso.after(front);
+
+  /* ---- contents: from the old break to the first part ---- */
+  const firstPart = q('.part');
+  const tocSec = document.createElement('section');
+  tocSec.className = 'toc-section';
+  tocSec.id = 'contents';
+  tocSec.dataset.side = 'right';
+  tocSec.style.page = 'contents';
+  while (front.nextSibling && front.nextSibling !== firstPart) tocSec.appendChild(front.nextSibling);
+  front.after(tocSec);
+  qa('.break-before', tocSec).forEach((e) => e.remove());
+
+  /* ---- chapters: wrap each header and what follows it ---- */
+  const pages = [];
+  const parts = [];
+  let part = null;
+  let n = 0;
+  for (const node of [...body.children]) {
+    if (node.classList.contains('part')) {
+      part = { el: node, no: text(q('.part-no', node)), name: text(q('.part-name', node)), chapters: [] };
+      parts.push(part);
+    }
+  }
+  qa('.chapter-header').forEach((header) => {
+    n += 1;
+    const id = `ch-${n}`;
+    const label = text(q('.chapter-num', header)); // "Chapter 4" / "Appendix A"
+    const [word, num] = label.split(' ');
+    const title = text(q('.chapter-title', header));
+    const icon = q('.chapter-icon', header);
+    icon.dataset.label = word;
+    icon.dataset.num = num;
+
+    const sec = document.createElement('section');
+    sec.className = 'book-chapter';
+    sec.id = id;
+    sec.dataset.side = 'right';
+    sec.style.page = `p${n}`;
+    header.before(sec);
+    const stops = ['chapter-header', 'part', 'colophon'];
+    let node = header;
+    while (node) {
+      if (node !== header && node.nodeType === 1 && stops.some((c) => node.classList.contains(c))) break;
+      const following = node.nextSibling;
+      sec.appendChild(node);
+      node = following;
+    }
+    // the part this chapter belongs to is the last part opener before it
+    const owner = [...parts].reverse().find((p) => p.el.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const sections = qa('h3', sec).map((h, i) => {
+      h.id = `${id}-s${i + 1}`;
+      const m = text(h).match(/^([0-9A-E]+\.[0-9]+)\s+(.*)$/);
+      return { id: h.id, num: m ? m[1] : '', title: m ? m[2] : text(h) };
+    });
+    const ch = { id, word, num, title, sections };
+    owner?.chapters.push(ch);
+    pages.push({ name: `p${n}`, head: `${word} ${num} · ${title}` });
+  });
+
+  /* ---- part openers ---- */
+  parts.forEach((p, i) => {
+    const desc = q('.part-desc', p.el)?.innerHTML ?? '';
+    // A wrapper takes the right-hand break: Chromium drops it on the opener itself.
+    const wrap = document.createElement('section');
+    wrap.className = 'book-part';
+    wrap.id = `part-${i + 1}-wrap`;
+    wrap.dataset.side = 'right';
+    p.el.before(wrap);
+    wrap.appendChild(p.el);
+    p.el.id = `part-${i + 1}`;
+    p.el.innerHTML = `
+      <div class="part-band">
+        <span class="part-no">${p.no}</span>
+        <span class="part-name">${p.name}</span>
+        <span class="part-desc">${desc}</span>
+      </div>
+      <div class="part-list">
+        <div class="part-list-title">In this part</div>
+        ${p.chapters.map((c) => `<div class="pl-row"><span class="pl-num">${c.word} ${c.num}</span><span class="pl-title">${c.title}</span><span class="pl-pg" data-target="${c.id}">000</span></div>`).join('')}
+      </div>`;
+  });
+
+  /* ---- contents ---- */
+  const toc = document.createElement('div');
+  toc.className = 'book-toc';
+  const pg = (id) => `<span class="lead"></span><span class="pg" data-target="${id}">000</span>`;
+  toc.innerHTML = parts.map((p) => `
+    <a class="t-part" href="#${p.el.id}"><span>${p.no} &mdash; ${p.name}</span><span class="pg" data-target="${p.el.id}">000</span></a>
+    ${p.chapters.map((c) => `
+      <a class="t-row t-ch" href="#${c.id}"><span class="num">${c.num}</span><span>${c.word === 'Appendix' ? 'Appendix ' + c.num + ' — ' : ''}${c.title}</span>${pg(c.id)}</a>
+      ${c.sections.map((s) => `<a class="t-row t-sec" href="#${s.id}"><span class="num">${s.num}</span><span>${s.title}</span>${pg(s.id)}</a>`).join('')}
+    `).join('')}`).join('');
+  q('.toc-cols').replaceWith(toc);
+
+  /* ---- back cover (replaces the colophon) ---- */
+  q('.colophon')?.remove();
+  const back = document.createElement('div');
+  back.className = 'back-cover';
+  back.id = 'back-cover';
+  back.dataset.side = 'left';
+  back.innerHTML = `
+    <p class="bc-blurb">The complete operating reference for the Public Market Rental Monitoring System: stalls, tenants and rent, applicants, utility billing, violations, reports and the market floor plan, for every officer of the Market Office.</p>
+    <img src="${q('.cover-seal').getAttribute('src')}" alt="">
+    <div class="bc-rule"></div>
+    <div class="bc-title">Public Market Rental Monitoring System</div>
+    <div class="bc-sub">Municipality of Tanauan, Leyte &nbsp;·&nbsp; Market Office</div>
+    <div class="bc-meta">Operator&rsquo;s User Manual &nbsp;·&nbsp; Document No. PMRMS&#8209;UM&#8209;001 &nbsp;·&nbsp; Version 2.0<br>For system version 0.4.0 &nbsp;·&nbsp; December 2026 &nbsp;·&nbsp; Controlled copy</div>`;
+  body.appendChild(back);
+
+  /* Every block that must open on a given side gets a link, so the first
+     print reports the page it landed on. */
+  const probes = document.createElement('div');
+  probes.className = 'side-probes';
+  probes.innerHTML = [...document.querySelectorAll('[data-side]')].map((el) => `<a href="#${el.id}">.</a>`).join('');
+  tocSec.appendChild(probes);
+
+  /* ---- running heads: one named page per chapter ---- */
+  const rules = pages.map(({ name, head }) => `
+    @page ${name}:right { @top-right { content: ${cssString(head)}; } }
+  `);
+  rules.push(`@page front:right { @top-right { content: "About This Manual"; } }`);
+  rules.push(`@page contents:right { @top-right { content: "Contents"; } }`);
+  const style = document.createElement('style');
+  style.textContent = rules.join('\n');
+  document.head.appendChild(style);
+}
+
+/* Which page each internal link in the PDF lands on: href id -> page number. */
+async function readLinkPages(pdfBytes) {
+  const doc = await PDFDocument.load(pdfBytes);
+  const pageRefs = doc.getPages().map((p) => p.ref.toString());
+  const pageOf = (dest) => {
+    if (dest instanceof PDFArray) {
+      const ref = dest.get(0);
+      if (ref instanceof PDFRef) return pageRefs.indexOf(ref.toString()) + 1;
+    }
+    return 0;
+  };
+  // Chromium writes named destinations; resolve the name tree first.
+  const names = new Map();
+  const catalog = doc.catalog;
+  const walk = (node) => {
+    if (!(node instanceof PDFDict)) return;
+    const kids = node.lookup(PDFName.of('Kids'));
+    if (kids instanceof PDFArray) for (let i = 0; i < kids.size(); i += 1) walk(kids.lookup(i));
+    const arr = node.lookup(PDFName.of('Names'));
+    if (arr instanceof PDFArray) {
+      for (let i = 0; i < arr.size(); i += 2) {
+        const key = arr.lookup(i);
+        const val = arr.lookup(i + 1);
+        const dest = val instanceof PDFDict ? val.lookup(PDFName.of('D')) : val;
+        names.set(key.decodeText ? key.decodeText() : String(key), pageOf(dest));
+      }
+    }
+  };
+  const nameDict = catalog.lookup(PDFName.of('Names'));
+  if (nameDict instanceof PDFDict) walk(nameDict.lookup(PDFName.of('Dests')));
+  const dests = catalog.lookup(PDFName.of('Dests'));
+  if (dests instanceof PDFDict) {
+    for (const [k, v] of dests.entries()) names.set(k.decodeText(), pageOf(v instanceof PDFDict ? v.lookup(PDFName.of('D')) : v));
+  }
+  return { names, pageCount: pageRefs.length };
+}
+
+/* Chromium ignores break-before: right once pages are named, so the sides
+   are set by hand: a spacer page goes in front of any block that landed on
+   the wrong side. Blocks keep their own layout (each starts a fresh page),
+   so one pass of the arithmetic is exact. */
+async function fixSides(page, names) {
+  return page.evaluate((map) => {
+    let shift = 0;
+    let added = 0;
+    for (const el of document.querySelectorAll('[data-side]')) {
+      const at = map[el.id];
+      if (!at) continue;
+      const odd = (at + shift) % 2 === 1;
+      if ((el.dataset.side === 'right') !== odd) {
+        const spacer = document.createElement('div');
+        spacer.className = 'spacer';
+        el.before(spacer);
+        shift += 1;
+        added += 1;
+      }
+    }
+    return added;
+  }, Object.fromEntries(names));
+}
+
+async function render(page) {
+  return page.pdf({
+    format: 'A4',
+    printBackground: true,
+    preferCSSPageSize: true,
+    displayHeaderFooter: false,
+    outline: true,
+    tagged: true,
+  });
+}
 
 async function generatePDF() {
-  console.log('Starting PDF generation...');
-
   const browser = await puppeteer.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--font-render-hinting=none'],
   });
-
   const page = await browser.newPage();
-
-  const htmlPath = path.join(projectRoot, 'docs', 'manual.html');
-  const fileUrl = `file:///${htmlPath.replace(/\\/g, '/')}`;
-
-  console.log(`Loading ${fileUrl}`);
-  await page.goto(fileUrl, { waitUntil: 'networkidle0', timeout: 60000 });
-
+  await page.goto(`file:///${htmlPath.replace(/\\/g, '/')}`, { waitUntil: 'networkidle0', timeout: 60000 });
+  await page.addStyleTag({ content: await fs.readFile(cssPath, 'utf8') });
+  await page.evaluate(makeBook);
   await page.evaluate(() => document.fonts.ready);
-  // The icon font resolves through ligatures; give it a beat to settle before
-  // the layout is frozen for printing.
+  // The icon font resolves through ligatures; let it settle before printing.
   await new Promise((r) => setTimeout(r, 2000));
-  console.log('Fonts loaded');
 
-  const outputPath = path.join(projectRoot, 'docs', 'PMRMS_User_Manual.pdf');
+  console.log('First pass: laying out pages…');
+  let { names, pageCount } = await readLinkPages(await render(page));
+  console.log(`  ${pageCount} pages, ${names.size} destinations`);
+  const spacers = await fixSides(page, names);
+  if (spacers) {
+    ({ names, pageCount } = await readLinkPages(await render(page)));
+    console.log(`  ${spacers} blank pages added so parts and chapters open on the right: ${pageCount} pages`);
+    const again = await fixSides(page, names);
+    if (again) console.warn(`  ${again} blocks still on the wrong side`);
+  }
 
-  await page.pdf({
-    path: outputPath,
-    format: 'A4',
-    printBackground: true,
-    margin: { top: '16mm', right: '14mm', bottom: '15mm', left: '14mm' },
-    displayHeaderFooter: true,
-    headerTemplate: HEADER,
-    footerTemplate: FOOTER,
-    preferCSSPageSize: false,
-  });
+  const missing = await page.evaluate((map) => {
+    const lost = [];
+    document.querySelectorAll('[data-target]').forEach((el) => {
+      const n = map[el.dataset.target];
+      if (n) el.textContent = String(n);
+      else { el.textContent = ''; lost.push(el.dataset.target); }
+    });
+    return lost;
+  }, Object.fromEntries(names));
+  if (missing.length) console.warn(`  No page found for: ${[...new Set(missing)].join(', ')}`);
 
-  const pages = await page.evaluate(() => document.querySelectorAll('.figure').length);
-  console.log(`PDF written to ${outputPath} (${pages} figures)`);
-
+  console.log('Second pass: printing with page numbers…');
+  const final = await render(page);
+  const check = await PDFDocument.load(final);
+  const count = check.getPageCount();
+  if (count !== pageCount) console.warn(`  Page count moved from ${pageCount} to ${count}; run again.`);
+  if (count % 2) console.warn('  Odd page count: the back cover is not on a left-hand page.');
+  check.setTitle('Tanauan Public Market Rental Monitoring System — Operator’s User Manual');
+  check.setAuthor('Market Office, Municipality of Tanauan, Leyte');
+  check.setSubject('Bound edition, version 2.0, for system version 0.4.0');
+  await fs.writeFile(outputPath, await check.save());
+  console.log(`PDF written to ${outputPath} (${count} pages)`);
   await browser.close();
-  console.log('Done.');
 }
 
 generatePDF().catch((err) => {

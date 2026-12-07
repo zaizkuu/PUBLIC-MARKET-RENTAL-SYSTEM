@@ -529,15 +529,15 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <div><span class="cover-badge"><span class="material-symbols-outlined">menu_book</span> Operator&rsquo;s User Manual</span></div>
 
   <div class="cover-strip">
-    <div class="cover-stat"><b>247</b><span>Stalls on record</span></div>
-    <div class="cover-stat"><b>8</b><span>Market sections</span></div>
+    <div class="cover-stat"><b>263</b><span>Stalls on record</span></div>
+    <div class="cover-stat"><b>7</b><span>Market sections</span></div>
     <div class="cover-stat"><b>15</b><span>Chapters</span></div>
     <div class="cover-stat"><b>100%</b><span>Offline operation</span></div>
   </div>
 
   <div class="cover-foot">
-    <span>Document&nbsp;No. PMRMS&#8209;UM&#8209;001 &nbsp;·&nbsp; Version 1.0</span>
-    <span>August 2026 &nbsp;·&nbsp; Controlled Copy</span>
+    <span>Document&nbsp;No. PMRMS&#8209;UM&#8209;001 &nbsp;·&nbsp; Version 2.0 &nbsp;·&nbsp; System v0.4.0</span>
+    <span>December 2026 &nbsp;·&nbsp; Controlled Copy</span>
   </div>
 </div>
 
@@ -596,6 +596,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <tbody>
     <tr><td><strong>1.0</strong></td><td>August 2026</td><td>System Development Team</td><td>First controlled release. Covers all fifteen modules, the four appendices and the seeded 2026 stall register.</td></tr>
     <tr><td><strong>1.1</strong></td><td>November 2026</td><td>System Development Team</td><td>Adds signing in (§1.8 – §1.10, §14.3), the Market Floor Plan (Chapter 11, replacing the retired Market Assistant) and the 2nd floor (§4.7). Rewrites Violations (Chapter 8) for the Section 22/23 list, offence counting and reprimands. Updates the stall register to the October 2026 Market Stall Directory.</td></tr>
+    <tr><td><strong>2.0</strong></td><td>December 2026</td><td>System Development Team</td><td>Bound edition for system version 0.4.0. Brings the register up to the masterlist of 11 November 2026 (263 stalls; sections KS, DS, FV, MS, FS, TS and PS). Adds LCA and BP ticks (§4.5, §5.2), Section Rents and individual stall rates (§4.8), the simplified Add New Stall form (§4.4), tiered water billing with editable rates (§7.1) and the bond-paper choice on receipts (§7.5). Screenshots retaken; laid out for book binding.</td></tr>
   </tbody>
 </table>
 
@@ -744,7 +745,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 <p>The <strong>Public Market Rental Monitoring System (PMRMS)</strong> is a desktop application built for the <strong>Market Office of the Municipality of Tanauan, Leyte</strong>. It is the single official record of everything that happens in the Tanauan Public Market: which stalls exist, who occupies them, what rent and utilities they owe, what they have paid, which applications are waiting, which citations are open, and who authorised each of those entries.</p>
 <p>Every figure the Market Office reports upward — occupancy, collection efficiency, arrears, compliance — is computed by the system from these records. Nothing is re-keyed into a separate spreadsheet, and no total is typed by hand.</p>
 
-<div class="callout callout-note"><span class="material-symbols-outlined">cloud_off</span><div><strong>Fully offline.</strong> The application makes no network requests at all. Fonts, icons, the optional language model and all of your data live on the workstation. It works during a brownout on a laptop battery, and it works with the LAN cable pulled out.</div></div>
+<div class="callout callout-note"><span class="material-symbols-outlined">cloud_off</span><div><strong>Fully offline.</strong> The application makes no network requests at all. Fonts, icons and all of your data live on the workstation. It works during a brownout on a laptop battery, and it works with the LAN cable pulled out.</div></div>
 
 <h3>1.2 From ledger book to database</h3>
 <table class="compact">
@@ -920,7 +921,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 <h3>1.5 Key features at a glance</h3>
 <div class="grid-4">
   <div class="card"><div class="card-title"><span class="material-symbols-outlined">dashboard</span> Dashboard</div><p>Live occupancy, earnings, collection progress and the last 50 actions.</p></div>
-  <div class="card"><div class="card-title"><span class="material-symbols-outlined">storefront</span> Stalls</div><p>Register of all 247 stalls on both floors, with status, permit and inspection tracking.</p></div>
+  <div class="card"><div class="card-title"><span class="material-symbols-outlined">storefront</span> Stalls</div><p>Register of all 263 stalls on both floors, with status, LCA, business permit, rent and inspection tracking.</p></div>
   <div class="card"><div class="card-title"><span class="material-symbols-outlined">groups</span> Tenants</div><p>Lease terms, stallkeepers, meters and the monthly rent ledger.</p></div>
   <div class="card"><div class="card-title"><span class="material-symbols-outlined">person_add</span> Applicants</div><p>Intake through document checks to approval and stall assignment.</p></div>
   <div class="card"><div class="card-title"><span class="material-symbols-outlined">bolt</span> Utility Billing</div><p>Meter-based electricity and water billing with batch receipts.</p></div>
@@ -960,9 +961,9 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 
 <h3>1.7 Installing and first launch</h3>
 <div class="steps">
-  <div class="step"><div class="step-title">Run the installer</div>Launch <code>TanauanPublicMarketSystem-Setup-1.0.0.exe</code> and accept the default installation folder. A desktop shortcut and Start Menu entry named <strong>Tanauan Public Market System</strong> are created. A portable build is also available if the workstation forbids installation.</div>
+  <div class="step"><div class="step-title">Run the installer</div>Launch <code>TanauanPublicMarketSystem-Setup-0.4.0.exe</code> and accept the default installation folder. A desktop shortcut and Start Menu entry named <strong>Tanauan Public Market System</strong> are created. A portable build is also available if the workstation forbids installation.</div>
   <div class="step"><div class="step-title">Open the application and choose a password</div>The sign-in page opens. On the first start it asks for a new password and then shows a recovery code to write down (§1.8).</div>
-  <div class="step"><div class="step-title">Confirm the seeded register</div>The system ships with the office&rsquo;s <strong>Market Stall Directory</strong> already loaded: 194 ground-floor stalls in seven sections, plus the 53 stalls of the 2nd floor (§4.7), 247 in all. Open <strong>Stall Management</strong> and confirm the count matches the office&rsquo;s own sheet before you begin entering new records.</div>
+  <div class="step"><div class="step-title">Confirm the seeded register</div>The system ships with the office&rsquo;s <strong>masterlist of 11 November 2026</strong> already loaded: 210 ground-floor stalls in six sections, plus the 53 stalls of the 2nd floor (§4.7), 263 in all. Open <strong>Stall Management</strong> and confirm the count matches the office&rsquo;s own sheet before you begin entering new records.</div>
   <div class="step"><div class="step-title">Set your printer</div>Print any list once and set the printer to <strong>A4, Portrait, default margins, scaling off</strong>. Windows remembers this for later print jobs.</div>
   <div class="step"><div class="step-title">Take a first backup</div>Go to <strong>Support → Download Full Backup</strong>. Keep this untouched file as your known-good starting point.</div>
 </div>
@@ -1316,17 +1317,17 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
         <!-- stat cards -->
         <g text-anchor="middle">
           <rect x="2"   y="14" width="140" height="48" rx="7" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2"/>
-          <text x="72"  y="34" font-size="12" font-weight="800" fill="#16307e">247</text>
+          <text x="72"  y="34" font-size="12" font-weight="800" fill="#16307e">263</text>
           <text x="72"  y="48" font-size="8.2" fill="#4b5468">Total Stalls</text>
           <text x="72"  y="58" font-size="7.4" fill="#8b93a5">by status breakdown</text>
 
           <rect x="146" y="14" width="140" height="48" rx="7" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2"/>
-          <text x="216" y="34" font-size="12" font-weight="800" fill="#16307e">66.4%</text>
+          <text x="216" y="34" font-size="12" font-weight="800" fill="#16307e">82.5%</text>
           <text x="216" y="48" font-size="8.2" fill="#4b5468">Occupancy</text>
           <text x="216" y="58" font-size="7.4" fill="#8b93a5">with progress bar</text>
 
           <rect x="290" y="14" width="140" height="48" rx="7" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2"/>
-          <text x="360" y="34" font-size="12" font-weight="800" fill="#16307e">156</text>
+          <text x="360" y="34" font-size="12" font-weight="800" fill="#16307e">216</text>
           <text x="360" y="48" font-size="8.2" fill="#4b5468">Active Tenants</text>
           <text x="360" y="58" font-size="7.4" fill="#8b93a5">+ expiring soon</text>
 
@@ -1417,7 +1418,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 
 <div class="figure">
   <div class="figure-body shot"><img src="manual-images/dashboard-occupancy.jpg" alt="Stall occupancy chart" style="max-width:80%;margin:0 auto"/></div>
-  <div class="figure-cap"><b>Figure 3.2 — Occupancy by section.</b> Dried Fish/Eggs carries the most vacancies on the ground floor (six of them are the unnamed open area, stalls 207&ndash;212). The 2nd floor is the only section with stalls temporarily closed or abandoned. <code>Full Report</code> opens Analytics (Chapter 9).</div>
+  <div class="figure-cap"><b>Figure 3.2 — Occupancy by section.</b> Fruits &amp; Vegetables (65) and Fish (63) are the largest sections; Fish carries the most vacancies on the ground floor (9). The 2nd floor is the only section with stalls temporarily closed or abandoned. <code>Full Report</code> opens Analytics (Chapter 9).</div>
 </div>
 
 <h3>3.4 Recent activity &amp; global search</h3>
@@ -1542,9 +1543,9 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 <h3>4.3 Viewing &amp; filtering stalls</h3>
 <p>The module opens on five summary tiles, a filter bar and the register table.</p>
 <div class="stat-row">
-  <div class="stat"><b>247</b><span>Total Stalls</span></div>
-  <div class="stat"><b>194</b><span>Occupied</span></div>
-  <div class="stat"><b>45</b><span>Available</span></div>
+  <div class="stat"><b>263</b><span>Total Stalls</span></div>
+  <div class="stat"><b>217</b><span>Occupied</span></div>
+  <div class="stat"><b>38</b><span>Available</span></div>
   <div class="stat"><b>0</b><span>Maintenance</span></div>
   <div class="stat"><b>6</b><span>Temp. Closed</span></div>
 </div>
@@ -1564,39 +1565,43 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
       <tr><td><code>Clear Filters</code></td><td>Resets every filter and the search box</td></tr>
       <tr><td><code>Print List</code></td><td>Prints the filtered table as a register sheet</td></tr>
       <tr><td><code>Stall / Space Verification</code></td><td>Opens the slip dialog (Chapter 13)</td></tr>
+      <tr><td><code>Section Rents</code></td><td>Sets the monthly rate of each section (§4.8)</td></tr>
       <tr><td><code>+ New Stall</code></td><td>Opens the Add Stall form</td></tr>
     </tbody>
   </table>
 </div>
 
+<div class="figure"><div class="figure-body shot"><img src="manual-images/stalls-list.jpg" alt="Stall Management"/></div><div class="figure-cap"><b>Figure 4.3 — Stall Management.</b> The summary tiles, the section and status filters, and the register with its LCA and BP tick columns and the monthly rent each stall charges.</div></div>
 <h4>Register columns</h4>
 <table class="compact">
   <thead><tr><th style="width:17%">Column</th><th>Shows</th></tr></thead>
   <tbody>
-    <tr><td><strong>Stall ID</strong></td><td>Unique identifier — KS-2, VS-63, FS-105, MS-30, PS-1 (§4.1)</td></tr>
-    <tr><td><strong>Section</strong></td><td>One of the eight sections, including <em>2nd Floor</em></td></tr>
+    <tr><td><strong>Stall ID</strong></td><td>Unique identifier — KS-2, FV-63, FS-105, MS-30, PS-1 (§4.1)</td></tr>
+    <tr><td><strong>Section</strong></td><td>One of the seven sections, including <em>Temporary</em> and <em>2nd Floor</em></td></tr>
     <tr><td><strong>Tenant Name</strong></td><td>The current occupant, or <em>Vacant</em></td></tr>
     <tr><td><strong>Status</strong></td><td><span class="badge badge-green">Available</span> <span class="badge badge-blue">Occupied</span> <span class="badge badge-amber">Maintenance</span> <span class="badge badge-amber">Temporarily Closed</span> <span class="badge badge-red">Closed</span> <span class="badge badge-gray">Abandoned</span></td></tr>
-    <tr><td><strong>Business Permit</strong></td><td><span class="badge badge-green">With BP</span> <span class="badge badge-red">No BP</span> <span class="badge badge-gray">Not Recorded</span> — 43 / 0 / 204 in the seeded register (the directory records no permits; the 2nd-floor list does)</td></tr>
+    <tr><td><strong>LCA</strong></td><td>Ticked when the tenant&rsquo;s <strong>Lease of Contract Agreement</strong> is signed and on file (<span class="material-symbols-outlined icon-inline">check_box</span> Yes / <span class="material-symbols-outlined icon-inline">check_box_outline_blank</span> No)</td></tr>
+    <tr><td><strong>BP</strong></td><td>Ticked when a <strong>business permit</strong> is on file. Unticked means <span class="badge badge-red">No BP</span>; a stall nobody has checked still reads <span class="badge badge-gray">Not Recorded</span></td></tr>
+    <tr><td><strong>Monthly Rent</strong></td><td>What the stall charges: its section&rsquo;s rate, or its own individual rate (§4.8)</td></tr>
     <tr><td><strong>Last Inspection</strong></td><td>Date of the most recent recorded inspection, or <em>—</em> if never inspected</td></tr>
     <tr><td><strong>Actions</strong></td><td><span class="material-symbols-outlined icon-inline">visibility</span> View details &nbsp; <span class="material-symbols-outlined icon-inline">fact_check</span> Issue verification slip &nbsp; <span class="material-symbols-outlined icon-inline" style="color:#dc2626">delete</span> Delete</td></tr>
   </tbody>
 </table>
 
-<div class="callout callout-note"><span class="material-symbols-outlined">info</span><div><strong>&ldquo;Not Recorded&rdquo; is not &ldquo;No BP&rdquo;.</strong> 83 stalls in the seeded register have never had their permit status entered. Treat these as work to do, not as violations — a stall only earns <span class="badge badge-red">No BP</span> when an officer has actually checked and found none.</div></div>
+<div class="callout callout-note"><span class="material-symbols-outlined">info</span><div><strong>&ldquo;Not Recorded&rdquo; is not &ldquo;No BP&rdquo;.</strong> 41 stalls in the seeded register (mostly vacant stalls and part of the 2nd floor) have never had their permit status entered. Treat these as work to do, not as violations — a stall only earns <span class="badge badge-red">No BP</span> when an officer has actually checked and found none.</div></div>
 
 <h3>4.4 Adding a new stall</h3>
-<div class="steps">
+<p>Add a stall only when a new space is actually built or marked out. The form asks for two things and nothing else.</p>
+<div class="grid-2" style="align-items:start">
+<div class="steps" style="margin-top:0">
   <div class="step"><div class="step-title">Open the form</div>Click <code>+ New Stall</code> in the module header.</div>
-  <div class="step"><div class="step-title">Enter the stall particulars</div>
-    <ul>
-      <li><strong>Stall ID</strong> — type a specific ID, or leave it blank for automatic assignment</li>
-      <li><strong>Section</strong> — one of the sections in §4.1, including 2nd Floor</li>
-    </ul>
-    The form asks for nothing else. A new stall is always added as <em>Available</em> (vacant), with LCA and BP blank; its tenant, LCA and BP are recorded when a tenant is added to it under Tenant Records.
-  </div>
-  <div class="step"><div class="step-title">Save</div>Click <code>Save</code>. The stall is created, a unique ID assigned if you left the field blank, and a logbook entry written automatically.</div>
+  <div class="step"><div class="step-title">Choose the Section</div>Kakanin (KS), Dried Fish/Eggs (DS), Fruits &amp; Vegetables (FV), Meat (MS), Fish (FS), Temporary (TS) or 2nd Floor (PS).</div>
+  <div class="step"><div class="step-title">Type the Stall ID</div>Type the stall number as it appears on the layout. It takes the section&rsquo;s prefix by itself, so <code>212</code> under Kakanin becomes <code>KS-212</code>. Leave it blank and the next free number is used.</div>
+  <div class="step"><div class="step-title">Click <code>Add Stall</code></div>The stall is created as <em>Available</em> (vacant), with LCA and BP blank, and a logbook entry is written.</div>
 </div>
+<div class="figure"><div class="figure-body shot"><img src="manual-images/stall-new.jpg" alt="Add New Stall form"/></div><div class="figure-cap"><b>Figure 4.4 — Add New Stall.</b> Section and Stall ID only.</div></div>
+</div>
+<div class="callout callout-note"><span class="material-symbols-outlined">info</span><div><strong>Where the tenant goes.</strong> A new stall is always vacant. Its tenant, LCA and BP are recorded when a tenant is added to it under <strong>Tenant Records → + New Tenant</strong> (§5.2).</div></div>
 
 <h3>4.5 Stall details &amp; editing</h3>
 <div class="grid-2">
@@ -1604,7 +1609,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <h4><span class="material-symbols-outlined">visibility</span>The stall record sheet</h4>
     <p>The eye icon opens a formal, printable sheet showing:</p>
     <ul>
-      <li><strong>Stall particulars</strong> — ID, section, status, permit, last inspection</li>
+      <li><strong>Stall particulars</strong> — ID, section, status, LCA and BP, last inspection, monthly rent and its basis (section rate or individual rate)</li>
       <li><strong>Assigned tenant</strong> — name, contact and barangay</li>
       <li><strong>Stallkeeper roster</strong> — everyone authorised to trade there</li>
       <li><strong>Utility summary</strong> — electricity and water meter numbers</li>
@@ -1616,15 +1621,19 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <h4><span class="material-symbols-outlined">edit</span>Editing</h4>
     <p>The Edit Stall form follows the <strong>&ldquo;blank keeps on-record&rdquo;</strong> pattern (§2.5): every field opens empty with the stored value as placeholder text. Fill only what changes.</p>
     <ul>
-      <li><strong>Section</strong>, <strong>Status</strong>, <strong>Business Permit</strong></li>
+      <li><strong>Section</strong> and <strong>Status</strong></li>
+      <li><strong>LCA · BP</strong> — tick LCA when the Lease of Contract Agreement is signed, BP when a business permit is on file</li>
       <li><strong>Last Inspection</strong> — pick a date, or press <code>Inspected Today</code></li>
+      <li><strong>Monthly Rent</strong> — keep it, follow the <em>section rate</em>, or choose <em>Individual rate</em> and type the stall&rsquo;s own figure in <strong>Individual Rate (&#8369;)</strong></li>
     </ul>
     <div class="callout callout-note" style="margin-bottom:0"><span class="material-symbols-outlined">lock</span><div><strong>Linked stall protection.</strong> When a tenant record points at this stall, the tenant name and certain status fields are locked here. Change them in Tenant Records instead, so the two never disagree.</div></div>
   </div>
 </div>
 
+<div class="shot-pair"><div class="figure"><div class="figure-body shot"><img src="manual-images/stall-record.jpg" alt="Stall details"/></div><div class="figure-cap"><b>Figure 4.5 — Stall Details.</b> The record sheet behind the eye icon.</div></div><div class="figure"><div class="figure-body shot"><img src="manual-images/stall-edit.jpg" alt="Edit stall"/></div><div class="figure-cap"><b>Figure 4.6 — Edit Stall Details.</b> LCA and BP ticks, and the rent choice.</div></div></div>
+
 <h3>4.6 Releasing &amp; deleting a stall</h3>
-<div class="callout callout-warning"><span class="material-symbols-outlined">warning</span><div><strong>Releasing.</strong> Setting an occupied stall to <em>Available</em> asks for confirmation, then <strong>removes the occupant tenant record</strong> and returns the stall to the vacancy list. Do this only when the lease has genuinely ended — a stall that is merely shut should be <em>Temporarily Closed</em> instead.</div></div>
+<div class="callout callout-warning"><span class="material-symbols-outlined">warning</span><div><strong>Releasing.</strong> Setting an occupied stall to <em>Available</em> asks for confirmation, then <strong>removes the occupant tenant record</strong>, clears the LCA tick (the next tenant signs a contract of their own) and returns the stall to the vacancy list. Do this only when the lease has genuinely ended — a stall that is merely shut should be <em>Temporarily Closed</em> instead.</div></div>
 <div class="callout callout-danger"><span class="material-symbols-outlined">error</span><div><strong>Deleting is refused for occupied stalls.</strong> The system will not delete a stall with an active tenant attached, because the tenant&rsquo;s rent ledger and bills would be orphaned. Release or reassign the tenant first, then delete.</div></div>
 
 
@@ -1639,7 +1648,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 <p>To work with the 2nd floor alone, choose <strong>2nd Floor</strong> in the section filter of Stall Management or Tenant Records. Everything else works exactly as it does for the ground floor: the stall record, the tenant record, rent, bills, violations and verification slips.</p>
 <div class="figure">
   <div class="figure-body shot"><img src="manual-images/2nd-floor-stalls.jpg" alt="Stall Management filtered to the 2nd Floor"/></div>
-  <div class="figure-cap"><b>Figure 4.3 — Stall Management filtered to the 2nd Floor.</b> Vendors are listed SURNAME, GIVEN MIDDLE, spelled as on the office&rsquo;s list.</div>
+  <div class="figure-cap"><b>Figure 4.7 — Stall Management filtered to the 2nd Floor.</b> Vendors are listed SURNAME, GIVEN MIDDLE, spelled as on the office&rsquo;s list.</div>
 </div>
 <table class="compact">
   <thead><tr><th style="width:26%">What you will notice</th><th>Why</th></tr></thead>
@@ -1647,11 +1656,28 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <tr><td><strong>There is no PS-51</strong></td><td>The office&rsquo;s list goes from PS-50 to PS-52, so the register does too. That is why there are 53 stalls, not 54.</td></tr>
     <tr><td><strong>PS-39 to PS-54 are Temporarily Closed</strong> where a vendor is named</td><td>The list marks that block &ldquo;Temporarily vacated&rdquo;. A named vendor still holds the stall, so it is not offered as Available.</td></tr>
     <tr><td><strong>PS-35 is Available</strong> with a note</td><td>The list prints it VACANT, with a temporary arrangement for Heginio Redona written beside it. The arrangement is kept in the stall&rsquo;s note.</td></tr>
-    <tr><td><strong>Rent shows <span class="badge badge-gray">No Rent Set</span>, &#8369;0.00</strong></td><td>The list gives no rent, and the office has not yet set a 2nd-floor rate. Until it does, 2nd-floor tenants are not counted as unpaid or past due.</td></tr>
-    <tr><td><strong>Permit shows <span class="badge badge-green">With BP</span></strong> on occupied stalls</td><td>Taken from the list&rsquo;s <em>With BP</em> column. The LCA column is kept in each stall&rsquo;s note.</td></tr>
+    <tr><td><strong>Rent shows <span class="badge badge-gray">No Rent Set</span>, &#8369;0.00</strong></td><td>The list gives no rent, and the 2nd-floor rate starts at &#8369;0. Until the office sets it under <code>Section Rents</code> (§4.8), 2nd-floor tenants are not counted as unpaid or past due.</td></tr>
+    <tr><td><strong>LCA and BP ticks</strong> on occupied stalls</td><td>Taken from the list&rsquo;s <em>W/LCA</em> and <em>With BP</em> columns.</td></tr>
   </tbody>
 </table>
-<div class="callout callout-warning"><span class="material-symbols-outlined">warning</span><div><strong>Setting the 2nd-floor rent.</strong> [GUESS — please confirm] The rate is not set from a screen yet. Once the office decides the monthly rent, ask the developers to enter it, and every 2nd-floor tenant will be billed at that rate from then on.</div></div>
+
+<h3>4.8 Section rents &amp; individual rates</h3>
+<p>Monthly rent is set in two places. Every section has a <strong>section rate</strong>, and every stall follows it unless the stall is given an <strong>individual rate</strong> of its own. An individual rate always wins over the section rate.</p>
+<div class="grid-2" style="align-items:start">
+<div>
+<h4><span class="material-symbols-outlined">payments</span>Changing a section&rsquo;s rate</h4>
+<div class="steps" style="margin-top:0">
+  <div class="step"><div class="step-title">Open Section Rents</div>Stall Management → <code>Section Rents</code>. The table lists each section, its stall count, how many stalls carry an individual rate, and the current rate.</div>
+  <div class="step"><div class="step-title">Type the new rate</div>Fill in <strong>New Monthly Rate (&#8369;)</strong> only for the sections that change. Leave the rest blank.</div>
+  <div class="step"><div class="step-title">Save Section Rents</div>Every stall following that section&rsquo;s rate moves to the new figure, and its tenant&rsquo;s rent moves with it. Stalls with an individual rate keep theirs.</div>
+</div>
+<h4><span class="material-symbols-outlined">edit</span>Giving one stall its own rate</h4>
+<p>Open the stall, click <code>Edit Details</code>, set <strong>Monthly Rent</strong> to <em>Individual rate</em> and type the figure. Typing a different rent on the tenant form (§5.2) does the same. To undo it, choose the <em>section rate</em> again.</p>
+</div>
+<div class="figure"><div class="figure-body shot"><img src="manual-images/section-rents.jpg" alt="Section Rents"/></div><div class="figure-cap"><b>Figure 4.8 — Section Rents.</b> The rates loaded with v0.4.0: &#8369;1,000 for most sections, &#8369;1,500 for Meat, and &#8369;0 for Temporary and the 2nd Floor until the office sets them.</div></div>
+</div>
+<div class="callout callout-tip"><span class="material-symbols-outlined">lock_clock</span><div><strong>Past payments never change.</strong> A new rate applies to rent collected from then on. Payments already recorded keep the amounts they were collected at, and every rate change is written to the Logbook.</div></div>
+
 
 <!-- ============================ CHAPTER 5 ============================ -->
 <div class="chapter-header">
@@ -1667,11 +1693,11 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 
 <h3>5.1 The tenant register</h3>
 <div class="stat-row">
-  <div class="stat"><b>Total</b><span>Tenants on record</span></div>
-  <div class="stat"><b>Active</b><span>Current lease holders</span></div>
-  <div class="stat"><b>Expiring</b><span>Leases ending soon</span></div>
-  <div class="stat"><b>&#8369;</b><span>Monthly rent roll</span></div>
-  <div class="stat"><b>%</b><span>Rent collected</span></div>
+  <div class="stat"><b>216</b><span>Total tenants</span></div>
+  <div class="stat"><b>216</b><span>Active</span></div>
+  <div class="stat"><b>67 · 199</b><span>With LCA · with BP</span></div>
+  <div class="stat"><b>&#8369;195K</b><span>Monthly revenue</span></div>
+  <div class="stat"><b>&#8369;</b><span>Rent collected this month</span></div>
 </div>
 
 <table class="compact field-table">
@@ -1679,30 +1705,36 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <tbody>
     <tr><td>Section</td><td>All sections, or one market section</td></tr>
     <tr><td>Status</td><td>All · Active · Expiring Soon</td></tr>
+    <tr><td>LCA &amp; BP</td><td>All · With LCA · No LCA · With BP · No BP</td></tr>
     <tr><td>Rent Status</td><td>All · <span class="badge badge-green">Paid</span> · <span class="badge badge-amber">Unpaid</span> · <span class="badge badge-red">Overdue</span> — evaluated against the selected Rent Month</td></tr>
     <tr><td><strong>Rent Month</strong></td><td>Month-year picker. <strong>This is the single most important control on the screen</strong> — it decides which month your ticks are recorded against.</td></tr>
     <tr><td>Search</td><td>Tenant name, stall ID, tenant ID or stallkeeper name</td></tr>
   </tbody>
 </table>
 
+<div class="figure"><div class="figure-body shot"><img src="manual-images/tenants-list.jpg" alt="Tenant Records"/></div><div class="figure-cap"><b>Figure 5.1 — Tenant Records.</b> The LCA · BP card counts signed contracts and permits on file; the register shows the rent for the chosen month and the LCA and BP ticks.</div></div>
+
 <h3>5.2 Adding &amp; editing a tenant</h3>
 <p>Click <code>+ New Tenant</code>. Most tenants arrive automatically from an approved application (§6.3) — use this form for records being entered from the paper register.</p>
 <table class="compact">
   <thead><tr><th style="width:24%">Field</th><th style="width:44%">Description</th><th>Validation</th></tr></thead>
   <tbody>
-    <tr><td><strong>Name</strong></td><td>Full name of the stallholder</td><td>Required</td></tr>
+    <tr><td><strong>Tenant Name</strong></td><td>Surname first, then a comma — e.g. <em>Redona, Narcisa</em></td><td>Required</td></tr>
     <tr><td><strong>Mobile Number</strong></td><td>Contact number for collection reminders</td><td>11 digits</td></tr>
     <tr><td><strong>Barangay</strong></td><td>Barangay of residence</td><td>—</td></tr>
     <tr><td><strong>Stall ID</strong></td><td>Autocomplete from stalls that are actually vacant</td><td>Required; must be available</td></tr>
     <tr><td><strong>Section</strong></td><td>Filled in for you from the chosen stall</td><td>Automatic</td></tr>
-    <tr><td><strong>Monthly Rent</strong></td><td>Contracted rent in pesos — the basis for the 20% discount</td><td>Required; numeric</td></tr>
+    <tr><td><strong>Monthly Rent</strong></td><td>Filled in from the stall&rsquo;s rate. Typing a different figure gives the stall an individual rate (§4.8). The basis for the 20% discount.</td><td>Required; numeric</td></tr>
     <tr><td><strong>Status</strong></td><td>Active or Expiring Soon</td><td>—</td></tr>
     <tr><td><strong>Rent Due Day</strong></td><td>Day of the month rent falls due</td><td>1–28; defaults to <strong>5</strong></td></tr>
     <tr><td><strong>Electricity Meter No.</strong></td><td>Meter serving this stall; auto-fills the bill calculator</td><td>—</td></tr>
     <tr><td><strong>Water Meter No.</strong></td><td>As above, for water</td><td>—</td></tr>
+    <tr><td><strong>LCA · BP</strong></td><td>Tick LCA if the Lease of Contract Agreement is signed, BP if a business permit is on file. Stored on the stall.</td><td>—</td></tr>
     <tr><td><strong>Stallkeepers</strong></td><td>Embedded roster editor — see §5.5</td><td>—</td></tr>
   </tbody>
 </table>
+
+<div class="figure"><div class="figure-body shot"><img src="manual-images/tenant-new.jpg" alt="Add New Tenant" style="max-width:72%;margin:0 auto"/></div><div class="figure-cap"><b>Figure 5.2 — Add New Tenant.</b> The stall&rsquo;s tenant, LCA and BP are all set here.</div></div>
 
 <h3>5.3 Monthly rent collection</h3>
 <p>Rent is collected directly in the register. Each row shows a checkbox for the selected <strong>Rent Month</strong>, a status badge, and — while the discount is still available — what the tenant would pay if they settled today.</p>
@@ -1759,7 +1791,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
       </g>
     </svg>
   </div>
-  <div class="figure-cap"><b>Figure 5.1 — The discount window.</b> The test is the <em>date you tick the box</em>, not the month you are ticking. Recording July&rsquo;s rent in August therefore never earns the discount — which is the correct outcome, since the tenant did not in fact pay early.</div>
+  <div class="figure-cap"><b>Figure 5.4 — The discount window.</b> The test is the <em>date you tick the box</em>, not the month you are ticking. Recording July&rsquo;s rent in August therefore never earns the discount — which is the correct outcome, since the tenant did not in fact pay early.</div>
 </div>
 
 <div class="grid-2">
@@ -1804,7 +1836,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 <p>The <span class="material-symbols-outlined icon-inline">visibility</span> icon opens a formal record sheet suitable for printing and for showing to the tenant across the counter:</p>
 <div class="cols-2">
   <ul>
-    <li><strong>Tenant particulars</strong> — name, tenant ID, phone, barangay, assigned stall</li>
+    <li><strong>Tenant particulars</strong> — name, tenant ID, phone, barangay, assigned stall, LCA and BP</li>
     <li><strong>Stallkeeper information</strong> — the full authorised roster</li>
     <li><strong>Utility meters</strong> — electricity and water meter numbers</li>
     <li><strong>Rent account</strong> — payment date, discount received, days late if overdue</li>
@@ -1812,6 +1844,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <li><strong>Bill history</strong> — every utility bill raised against this tenant</li>
   </ul>
 </div>
+<div class="figure"><div class="figure-body shot"><img src="manual-images/tenant-record.jpg" alt="Tenant details" style="max-width:72%;margin:0 auto"/></div><div class="figure-cap"><b>Figure 5.3 — Tenant Details.</b> The top of the record sheet.</div></div>
 <div class="callout callout-note"><span class="material-symbols-outlined">balance</span><div><strong>This sheet settles disputes.</strong> When a tenant queries a figure, open the record sheet rather than the edit form: it shows the stored discount, the exact date of settlement, and the days late as the system counted them.</div></div>
 <!-- ============================ CHAPTER 6 ============================ -->
 <div class="chapter-header">
@@ -1967,24 +2000,37 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <div class="chapter-kicker">Meter readings in, receipts out — for electricity and water across every stall.</div>
 </div>
 
-<p>Utility Billing is the meter-reading and billing engine. It computes consumption from two readings, applies the municipal rate, issues a numbered bill, and prints the receipt — one at a time, or four to a sheet for a whole section.</p>
+<p>Utility Billing is the meter-reading and billing engine. It computes consumption from two readings, applies the municipal rates (a flat rate for electricity, the tiered sheet for water), issues a numbered bill, and prints the receipt — one at a time, or four to a sheet for a whole section.</p>
 
 <h3>7.1 Rates &amp; the billing formula</h3>
-<div class="grid-2">
-  <table class="compact" style="margin:0">
-    <thead><tr><th>Utility</th><th class="num">Rate</th><th>Unit</th><th class="num">Late surcharge</th></tr></thead>
+<div class="grid-2" style="align-items:start">
+  <div>
+  <table class="compact" style="margin-top:0">
+    <thead><tr><th>Electricity</th><th class="num">Rate</th><th class="num">Late surcharge</th></tr></thead>
     <tbody>
-      <tr><td><span class="material-symbols-outlined icon-inline">bolt</span> <strong>Electricity</strong></td><td class="num">&#8369;11.50</td><td>per kWh</td><td class="num">3.35%</td></tr>
-      <tr><td><span class="material-symbols-outlined icon-inline">water_drop</span> <strong>Water</strong></td><td class="num">&#8369;25.00</td><td>per cu.m</td><td class="num">10.00%</td></tr>
+      <tr><td><span class="material-symbols-outlined icon-inline">bolt</span> Every kWh</td><td class="num">&#8369;11.50</td><td class="num">3.35%</td></tr>
     </tbody>
   </table>
+  <table class="compact" style="margin-bottom:0">
+    <thead><tr><th>Water (tiered)</th><th class="num">Rate</th><th class="num">Late surcharge</th></tr></thead>
+    <tbody>
+      <tr><td><span class="material-symbols-outlined icon-inline">water_drop</span> 0 cu.m (same reading)</td><td class="num">no charge</td><td class="num" rowspan="5">10%</td></tr>
+      <tr><td>1–10 cu.m (minimum)</td><td class="num">&#8369;498.96 flat</td></tr>
+      <tr><td>11–20 cu.m</td><td class="num">&#8369;54.93 / cu.m</td></tr>
+      <tr><td>21–30 cu.m</td><td class="num">&#8369;63.84 / cu.m</td></tr>
+      <tr><td>31 cu.m &amp; up</td><td class="num">&#8369;73.43 / cu.m</td></tr>
+    </tbody>
+  </table>
+  </div>
   <div class="ref-box" style="margin:0">
     <div class="ref-box-title"><span class="material-symbols-outlined">calculate</span> The formula</div>
-    <p style="margin:0"><strong>Consumption</strong> = Current Reading − Previous Reading &nbsp;<em>(never below zero)</em><br>
-    <strong>Amount Due</strong> = Consumption × Rate per Unit<br>
-    <strong>Total if late</strong> = Amount Due × (1 + surcharge rate)</p>
+    <p><strong>Consumption</strong> = Current Reading − Previous Reading &nbsp;<em>(never below zero)</em></p>
+    <p><strong>Electricity</strong> = Consumption × Rate per kWh</p>
+    <p><strong>Water</strong> = the minimum charge for the first 10 cu.m, then each cu.m over 10 at the rate of the tier it falls in. Each tier is rounded to the centavo, as the office&rsquo;s reading sheet does. A meter that has not moved pays nothing.</p>
+    <p style="margin:0"><strong>Total if late</strong> = Amount Due × (1 + surcharge rate)</p>
   </div>
 </div>
+<div class="callout callout-tip"><span class="material-symbols-outlined">tune</span><div><strong>Rates are editable.</strong> The <strong>Rate per kWh</strong> field and the four <strong>Water Rates (&#8369;)</strong> fields on the calculator hold the rates on file. Change one and it is kept for every new bill. Bills already saved keep the rates they were billed at, so changing a rate never rewrites a past bill.</div></div>
 
 <div class="figure">
   <div class="figure-body plain">
@@ -2057,6 +2103,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   </div>
 </div>
 
+<div class="figure"><div class="figure-body shot"><img src="manual-images/bill-electricity.jpg" alt="Electricity bill calculator" style="max-width:88%"/></div><div class="figure-cap"><b>Figure 7.2 — An electricity bill.</b> 86 kWh × &#8369;11.50 = &#8369;989.00.</div></div><div class="figure"><div class="figure-body shot"><img src="manual-images/bill-water.jpg" alt="Water bill calculator" style="max-width:88%"/></div><div class="figure-cap"><b>Figure 7.3 — A water bill.</b> 14 cu.m: the minimum plus 4 cu.m at the 11–20 rate.</div></div>
 <div class="callout callout-warning"><span class="material-symbols-outlined">content_copy</span><div><strong>Duplicate detection.</strong> If a bill already exists for the same stall, utility and billing period, the system stops and asks whether you meant to issue a second one. This catches the most common billing error — the same section read twice in a month.</div></div>
 
 <h3>7.3 Worked examples</h3>
@@ -2064,7 +2111,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <div class="example" style="margin:0">
     <div class="example-head"><span class="material-symbols-outlined" style="font-size:15px">bolt</span> Electricity — paid on time</div>
     <div class="example-body">
-      <div class="calc-line"><span>Stall / meter</span><b>VS-63 · EM-4412</b></div>
+      <div class="calc-line"><span>Stall / meter</span><b>KS-2 · EM-4412</b></div>
       <div class="calc-line"><span>Period covered</span><b>1–31 August 2026</b></div>
       <div class="calc-line"><span>Previous reading</span><b>1,162 kWh</b></div>
       <div class="calc-line"><span>Current reading</span><b>1,248 kWh</b></div>
@@ -2078,13 +2125,14 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <div class="example-head"><span class="material-symbols-outlined" style="font-size:15px">water_drop</span> Water — printed after the due date</div>
     <div class="example-body">
       <div class="calc-line"><span>Stall / meter</span><b>FS-105 · WM-0188</b></div>
-      <div class="calc-line"><span>Period covered</span><b>1–31 July 2026</b></div>
-      <div class="calc-line"><span>Previous / current</span><b>318 → 336 cu.m</b></div>
-      <div class="calc-line"><span>Consumption</span><b>18 cu.m</b></div>
-      <div class="calc-line"><span>Rate</span><b>&#8369;25.00 / cu.m</b></div>
-      <div class="calc-line"><span>Amount billed (ledger)</span><b>&#8369;450.00</b></div>
-      <div class="calc-line"><span>Late surcharge 10.00%</span><b>+&#8369;45.00</b></div>
-      <div class="calc-line total"><span>Payable on the receipt</span><b>&#8369;495.00</b></div>
+      <div class="calc-line"><span>Period covered</span><b>1–31 December 2026</b></div>
+      <div class="calc-line"><span>Previous / current</span><b>318 → 332 cu.m</b></div>
+      <div class="calc-line"><span>Consumption</span><b>14 cu.m</b></div>
+      <div class="calc-line"><span>0–10 cu.m minimum</span><b>&#8369;498.96</b></div>
+      <div class="calc-line"><span>11–20 cu.m: 4 × &#8369;54.93</span><b>&#8369;219.72</b></div>
+      <div class="calc-line"><span>Amount billed (ledger)</span><b>&#8369;718.68</b></div>
+      <div class="calc-line"><span>Late surcharge 10%</span><b>+&#8369;71.87</b></div>
+      <div class="calc-line total"><span>Payable on the receipt</span><b>&#8369;790.55</b></div>
     </div>
   </div>
 </div>
@@ -2107,13 +2155,17 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 </table>
 <p>Use <code>Export CSV</code> to take the filtered register into a spreadsheet. The export carries the full detail — both readings, the rate, the surcharge percentage, the surcharge as of today and the total payable today — not just what is on screen.</p>
 
+<div class="figure"><div class="figure-body shot"><img src="manual-images/bill-records.jpg" alt="screenshot"/></div><div class="figure-cap"><b>Figure 7.4 — Billing Records.</b> Each row&rsquo;s icons: view, mark paid or unpaid, print, delete. A water bill for a meter that did not move (MS-16) is saved at &#8369;0.00.</div></div>
+
 <h3>7.5 Receipts &amp; batch printing</h3>
 <div class="grid-2">
   <div>
     <h4><span class="material-symbols-outlined">print</span>Printing one bill</h4>
     <p>The <span class="material-symbols-outlined icon-inline">print</span> icon opens the print preview:</p>
     <ul>
-      <li><strong>Copies:</strong> 1, 2 (<em>Tenant&rsquo;s Copy</em> + <em>Market Office Copy</em>) or 4 (adding <em>Treasurer&rsquo;s Copy</em> + <em>File Copy</em>)</li>
+      <li><strong>Bond Paper in the Printer:</strong> <em>A4</em> (210 × 297 mm), <em>Short bond</em> (8.5 × 11 in) or <em>Long bond</em> (8.5 × 13 in). Choose the same size in the printer&rsquo;s own window when it opens.</li>
+      <li><strong>Copies on the Sheet:</strong> 1, 2 (<em>Tenant&rsquo;s Copy</em> + <em>Market Office Copy</em>) or 4 (adding <em>Treasurer&rsquo;s Copy</em> + <em>File Copy</em>)</li>
+      <li><strong>Other Tenants on This Sheet:</strong> fill the spare places on the sheet with other tenants&rsquo; bills, so no paper is wasted</li>
       <li><strong>Zoom:</strong> slider from 35% to 200%, plus <code>Fit</code> and <code>Actual Size (100%)</code></li>
       <li><strong>Fullscreen:</strong> for checking small print — press <code>Esc</code> to leave</li>
     </ul>
@@ -2142,7 +2194,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
         <line x1="12" y1="58" x2="236" y2="58" stroke="#dfe3ec"/>
         <text x="12" y="72" font-size="8.6" font-weight="800" fill="#16307e">ELECTRICITY BILL — UTL-014</text>
         <g font-size="7.4" fill="#4b5468">
-          <text x="12" y="86">Stall VS-63 · Vegetable</text>
+          <text x="12" y="86">Stall FV-63 · Fruits &amp; Vegetables</text>
           <text x="12" y="97">Tenant: SANTOS, MARIA</text>
           <text x="12" y="108">Meter EM-4412 · Period 1–31 Aug 2026</text>
         </g>
@@ -2168,7 +2220,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
           <rect x="436" y="110" width="126" height="66" rx="4" fill="#ffffff" stroke="#dfe3ec"/>
         </g>
         <g font-size="7.6" font-weight="700" fill="#16307e" text-anchor="middle">
-          <text x="359" y="58">VS-63</text><text x="499" y="58">VS-64</text>
+          <text x="359" y="58">FV-63</text><text x="499" y="58">FV-64</text>
           <text x="359" y="140">FS-105</text><text x="499" y="140">KS-3</text>
         </g>
         <g font-size="6.8" fill="#8b93a5" text-anchor="middle">
@@ -2191,21 +2243,23 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
       </g>
     </svg>
   </div>
-  <div class="figure-cap"><b>Figure 7.2 — Receipt anatomy, batch sheet and copy set.</b> Each receipt carries the municipal seal, the stall and tenant particulars, both meter readings, the consumption arithmetic, the amount due, the due date, any surcharge, and the name of the officer who printed it.</div>
+  <div class="figure-cap"><b>Figure 7.5 — Receipt anatomy, batch sheet and copy set.</b> Each receipt carries the municipal seal, the stall and tenant particulars, both meter readings, the consumption arithmetic, the amount due, the due date, any surcharge, and the name of the officer who printed it.</div>
 </div>
+<div class="figure"><div class="figure-body shot"><img src="manual-images/bill-print.jpg" alt="Print preview" style="max-width:78%;margin:0 auto"/></div><div class="figure-cap"><b>Figure 7.6 — Print Preview, Billing Receipt.</b> Paper size, the officer printing, the copies and the room for other tenants&rsquo; bills sit above a true-to-scale preview of the sheet. The <em>Late Surcharge</em> line is on every receipt: before the due date it shows what a late payment would add, after it the surcharge is added, and once the bill is paid it reads nil.</div></div>
+
 
 <h3>7.6 Late surcharges</h3>
 <div class="ref-box gold">
   <div class="ref-box-title"><span class="material-symbols-outlined">warning</span> Surcharge rules</div>
   <ul>
     <li><strong>Electricity:</strong> 3.35% of the billed amount, once the due date has passed.</li>
-    <li><strong>Water:</strong> 10.00% of the billed amount, once the due date has passed.</li>
-    <li>Surcharge is computed <strong>dynamically, at print time</strong>. It appears on the receipt only if the bill is past due on the day you print.</li>
+    <li><strong>Water:</strong> 10% of the billed amount, once the due date has passed.</li>
+    <li>Surcharge is computed <strong>dynamically, at print time</strong>. Every receipt carries the surcharge line: added if the bill is past due on the day you print, shown as &ldquo;if paid late&rdquo; before then, and nil once paid.</li>
     <li>The stored ledger amount is <strong>never</strong> changed. Historic records stay exactly as billed, while the receipt in the tenant&rsquo;s hand shows what is owed today.</li>
     <li>A bill turns <span class="badge badge-red">Overdue</span> by itself the day after its due date — no month-end process is run.</li>
   </ul>
 </div>
-<div class="callout callout-note"><span class="material-symbols-outlined">info</span><div><strong>Why the two figures differ.</strong> Officers sometimes ask why the register shows &#8369;450.00 while the receipt says &#8369;495.00. The register is the <em>bill</em>; the receipt is the <em>demand as of today</em>. Both are correct, and Appendix&nbsp;A records the rule.</div></div>
+<div class="callout callout-note"><span class="material-symbols-outlined">info</span><div><strong>Why the two figures differ.</strong> Officers sometimes ask why the register shows &#8369;718.68 while the receipt says &#8369;790.55. The register is the <em>bill</em>; the receipt is the <em>demand as of today</em>. Both are correct, and Appendix&nbsp;A records the rule.</div></div>
 
 <!-- ============================ CHAPTER 8 ============================ -->
 <div class="chapter-header">
@@ -2505,8 +2559,8 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 <table class="compact">
   <thead><tr><th style="width:22%">Part of the panel</th><th>What it does</th></tr></thead>
   <tbody>
-    <tr><td><strong>Floor</strong></td><td><code>Ground floor</code> (194 stalls) or <code>2nd floor</code> (53 stalls).</td></tr>
-    <tr><td><strong>Market section</strong></td><td><em>All sections</em> shows the whole ground floor as the office sketched it. The other choices (<em>Vegetable &amp; dry goods</em>, <em>Chicken, beef &amp; pork</em>, and the two Fish blocks) show one area&rsquo;s stalls exactly as its layout sheet places them, larger and easier to read.</td></tr>
+    <tr><td><strong>Floor</strong></td><td><code>Ground floor</code> or <code>2nd floor</code>; each button shows how many stalls it draws (192 and 53).</td></tr>
+    <tr><td><strong>Market section</strong></td><td><em>All sections</em> shows the whole ground floor as the office sketched it. The other choices (<em>Vegetable &amp; dry goods</em>, <em>Meat</em>, and the two Fish blocks, <em>105–116 / 138–149</em> and <em>117–137</em>) show one area&rsquo;s stalls exactly as its layout sheet places them, larger and easier to read.</td></tr>
     <tr><td><strong>Color stalls by</strong></td><td><code>Section</code> colours each stall by its section; <code>Status</code> colours it by occupancy (§11.3). The legend under the plan changes to match.</td></tr>
     <tr><td><strong>Highlight stalls</strong></td><td>Picks out <em>Available</em>, <em>Occupied</em> or <em>Not operating</em> stalls and dims the rest. Each button shows how many there are in view.</td></tr>
     <tr><td><strong>Find a stall or tenant&hellip;</strong></td><td>The search box at the top right (§11.2).</td></tr>
@@ -2824,6 +2878,8 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <div class="figure-cap"><b>Figure 13.1 — Slip anatomy, sheet layout and issuing rules.</b> Validity is deliberately short: a stall can fall behind on rent within a month, so a month-old slip would certify nothing. Seven days is long enough for the errand and no longer.</div>
 </div>
 
+<div class="figure"><div class="figure-body shot"><img src="manual-images/verification-slip.jpg" alt="Verification slip" style="max-width:72%;margin:0 auto"/></div><div class="figure-cap"><b>Figure 13.2 — Print Preview, Stall / Space Verification.</b> Purpose, the officer issuing it, the tenant&rsquo;s particulars and the requirements checked, with the slip previewed below.</div></div>
+
 <h3>13.3 The eight-item checklist</h3>
 <table class="compact">
   <thead><tr><th style="width:6%">#</th><th style="width:34%">Checklist item</th><th style="width:16%">Renewal</th><th style="width:16%">Issuance</th><th>Note</th></tr></thead>
@@ -2949,7 +3005,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 </table>
 <div class="figure">
   <div class="figure-body shot"><img src="manual-images/settings-signin-security.jpg" alt="Sign-in Security" style="max-width:70%;margin:0 auto"/></div>
-  <div class="figure-cap"><b>Figure 14.1 — Sign-in Security.</b> The idle-lock setting. The note underneath repeats the lock-out rule from §1.10.</div>
+  <div class="figure-cap"><b>Figure 14.2 — Sign-in Security.</b> The idle-lock setting. The note underneath repeats the lock-out rule from §1.10.</div>
 </div>
 <div class="callout callout-note"><span class="material-symbols-outlined">info</span><div><strong>Restoring a backup never changes the password.</strong> The sign-in account is kept apart from the market records, so importing a backup or resetting to defaults (§14.2) leaves the password and recovery code as they were.</div></div>
 
@@ -3030,8 +3086,8 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 </div>
 
 <div class="grid-3">
-  <div class="card"><div class="card-title"><span class="material-symbols-outlined">bolt</span> Electricity</div><p><strong>&#8369;11.50</strong> per kWh<br>Late surcharge <strong>3.35%</strong><br>Due 15 days after period end</p></div>
-  <div class="card"><div class="card-title"><span class="material-symbols-outlined">water_drop</span> Water</div><p><strong>&#8369;25.00</strong> per cu.m<br>Late surcharge <strong>10.00%</strong><br>Due 15 days after period end</p></div>
+  <div class="card"><div class="card-title"><span class="material-symbols-outlined">bolt</span> Electricity</div><p><strong>&#8369;11.50</strong> per kWh (editable on the calculator)<br>Late surcharge <strong>3.35%</strong><br>Due 15 days after period end</p></div>
+  <div class="card"><div class="card-title"><span class="material-symbols-outlined">water_drop</span> Water</div><p>0 cu.m: <strong>no charge</strong><br>1–10 cu.m: <strong>&#8369;498.96</strong> minimum<br>11–20 / 21–30 / 31 &amp; up: <strong>&#8369;54.93 / &#8369;63.84 / &#8369;73.43</strong> per cu.m<br>Late surcharge <strong>10%</strong> · due 15 days after period end</p></div>
   <div class="card gold"><div class="card-title"><span class="material-symbols-outlined">savings</span> Early rent discount</div><p><strong>20%</strong> off the monthly rent<br>Due day <strong>1–28</strong>, default <strong>5</strong><br>Paid on the due day still qualifies</p></div>
 </div>
 
@@ -3151,10 +3207,15 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <tr><td>Tenant / stallholder</td><td>The person holding the lease on a stall and liable for its rent.</td></tr>
     <tr><td>Stallkeeper</td><td>A person authorised to trade at the stall on the tenant&rsquo;s behalf.</td></tr>
     <tr><td>Applicant</td><td>Someone who has filed for a stall but has no tenant record yet.</td></tr>
+    <tr><td>LCA</td><td>Lease of Contract Agreement. Ticked on the stall when the tenant&rsquo;s signed contract is on file; cleared when the stall is released.</td></tr>
+    <tr><td>BP</td><td>Business permit. Ticked = With BP, unticked = No BP; a stall never checked reads Not Recorded.</td></tr>
+    <tr><td>Section rate</td><td>The monthly rent a market section charges, set under Stall Management → Section Rents.</td></tr>
+    <tr><td>Individual rate</td><td>A stall&rsquo;s own monthly rent, which wins over its section rate.</td></tr>
     <tr><td>Rent roll</td><td>The contracted monthly rent of all active tenants added together.</td></tr>
     <tr><td>Rent Due Day</td><td>Day of the month a tenant&rsquo;s rent falls due, 1–28, default 5.</td></tr>
     <tr><td>Early-payment discount</td><td>20% off, for settling on or before the due day.</td></tr>
     <tr><td>Consumption</td><td>Current meter reading minus previous, floored at zero.</td></tr>
+    <tr><td>Tiered water rate</td><td>Water charged as a minimum for the first 10 cu.m and a rising rate per cu.m above it (§7.1).</td></tr>
     <tr><td>Late surcharge</td><td>A percentage added at print time to a bill past its due date.</td></tr>
     <tr><td>Demerit points</td><td>Numeric severity attached to a citation; points on open citations rank tenants in <em>Open Points by Tenant</em>.</td></tr>
     <tr><td>Offence (1st, 2nd, 3rd)</td><td>How many times the same party has been cited for the same violation, counted from the register.</td></tr>
@@ -3269,7 +3330,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 <h3>E.3 Sign-off</h3>
 <p>This manual is issued as a controlled document of the Market Office. Amendments must be recorded in the document control table in the front matter before reissue.</p>
 <div class="signoff">
-  <div class="sign-line"><b>Prepared by</b>System Development Team &nbsp;·&nbsp; August 2026</div>
+  <div class="sign-line"><b>Prepared by</b>System Development Team &nbsp;·&nbsp; December 2026</div>
   <div class="sign-line"><b>Approved by</b>Market Supervisor, Market Office</div>
 </div>
 
@@ -3277,7 +3338,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <img src="../public/logo.jpg" alt="Municipal Seal of Tanauan, Leyte" style="width:56px;height:56px;border-radius:50%;border:3px solid var(--gold);object-fit:cover;margin-bottom:10px;">
   <div style="font-size:13pt;font-weight:800;">Public Market Rental Monitoring System</div>
   <div style="font-size:9.5pt;color:var(--gold-light);margin-top:3px;">Municipality of Tanauan, Leyte &nbsp;·&nbsp; Market Office</div>
-  <div style="font-size:8.4pt;color:rgba(255,255,255,0.62);margin-top:10px;">Document No. PMRMS&#8209;UM&#8209;001 &nbsp;·&nbsp; Version 1.0 &nbsp;·&nbsp; &copy; 2026 &nbsp;·&nbsp; All rights reserved</div>
+  <div style="font-size:8.4pt;color:rgba(255,255,255,0.62);margin-top:10px;">Document No. PMRMS&#8209;UM&#8209;001 &nbsp;·&nbsp; Version 2.0 &nbsp;·&nbsp; System v0.4.0 &nbsp;·&nbsp; &copy; 2026 &nbsp;·&nbsp; All rights reserved</div>
 </div>
 
 </body>
