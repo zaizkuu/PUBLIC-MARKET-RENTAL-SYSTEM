@@ -46,16 +46,16 @@ function makeBook() {
   edition.className = 'cover-edition';
   edition.innerHTML = 'Bound edition &nbsp;·&nbsp; <b>System version 0.4.0</b>';
   q('.cover-badge', cover).parentElement.after(edition);
-  const verso = document.createElement('div');
-  verso.className = 'cover-verso';
-  cover.after(verso);
+  // The figures strip and the document line come off the printed cover.
+  q('.cover-strip', cover)?.remove();
+  q('.cover-foot', cover)?.remove();
+  const verso = cover;
 
   /* ---- front matter: everything up to the old contents ---- */
   const oldBreak = q('.break-before');
   const front = document.createElement('section');
   front.className = 'front';
   front.id = 'front';
-  front.dataset.side = 'right';
   front.style.page = 'front';
   while (verso.nextSibling && verso.nextSibling !== oldBreak) front.appendChild(verso.nextSibling);
   verso.after(front);
@@ -65,7 +65,6 @@ function makeBook() {
   const tocSec = document.createElement('section');
   tocSec.className = 'toc-section';
   tocSec.id = 'contents';
-  tocSec.dataset.side = 'right';
   tocSec.style.page = 'contents';
   while (front.nextSibling && front.nextSibling !== firstPart) tocSec.appendChild(front.nextSibling);
   front.after(tocSec);
@@ -95,7 +94,6 @@ function makeBook() {
     const sec = document.createElement('section');
     sec.className = 'book-chapter';
     sec.id = id;
-    sec.dataset.side = 'right';
     sec.style.page = `p${n}`;
     header.before(sec);
     const stops = ['chapter-header', 'part', 'colophon'];
@@ -125,7 +123,6 @@ function makeBook() {
     const wrap = document.createElement('section');
     wrap.className = 'book-part';
     wrap.id = `part-${i + 1}-wrap`;
-    wrap.dataset.side = 'right';
     p.el.before(wrap);
     wrap.appendChild(p.el);
     p.el.id = `part-${i + 1}`;
@@ -158,7 +155,6 @@ function makeBook() {
   const back = document.createElement('div');
   back.className = 'back-cover';
   back.id = 'back-cover';
-  back.dataset.side = 'left';
   back.innerHTML = `
     <p class="bc-blurb">The complete operating reference for the Public Market Rental Monitoring System: stalls, tenants and rent, applicants, utility billing, violations, reports and the market floor plan, for every officer of the Market Office.</p>
     <img src="${q('.cover-seal').getAttribute('src')}" alt="">
@@ -293,11 +289,26 @@ async function generatePDF() {
   }, Object.fromEntries(names));
   if (missing.length) console.warn(`  No page found for: ${[...new Set(missing)].join(', ')}`);
 
+  /* A bound book needs an even count, so the back cover is the outside of
+     the last sheet. When the pages come out odd, a ruled Notes page goes in
+     front of the back cover rather than an empty one. */
+  const expected = pageCount + (pageCount % 2);
+  if (pageCount % 2) {
+    await page.evaluate(() => {
+      const notes = document.createElement('section');
+      notes.className = 'notes-page';
+      notes.innerHTML = '<div class="plate-title"><span class="material-symbols-outlined">edit_note</span><h2>Notes</h2></div>' +
+        '<div class="notes-lines">' + '<div></div>'.repeat(30) + '</div>';
+      document.querySelector('.back-cover').before(notes);
+    });
+    console.log('  Odd page count: a Notes page goes before the back cover.');
+  }
+
   console.log('Second pass: printing with page numbers…');
   const final = await render(page);
   const check = await PDFDocument.load(final);
   const count = check.getPageCount();
-  if (count !== pageCount) console.warn(`  Page count moved from ${pageCount} to ${count}; run again.`);
+  if (count !== expected) console.warn(`  Page count moved from ${expected} to ${count}; run again.`);
   if (count % 2) console.warn('  Odd page count: the back cover is not on a left-hand page.');
   check.setTitle('Tanauan Public Market Rental Monitoring System — Operator’s User Manual');
   check.setAuthor('Market Office, Municipality of Tanauan, Leyte');

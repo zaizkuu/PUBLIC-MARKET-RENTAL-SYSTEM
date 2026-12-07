@@ -4,9 +4,10 @@
 
    A4 portrait, printed on both sides and bound on the left edge:
    - mirrored margins, the wider one on the inside (binding) edge;
-   - every part and chapter opens on a right-hand (odd) page;
+   - every part and chapter opens on a new page, and no page is left blank;
    - running heads and page numbers on the outer edge;
-   - the back cover is always the last, even, page.
+   - the back cover is the last, even, page (a ruled Notes page goes in
+     front of it when the count would otherwise be odd).
    ============================================================ */
 
 @page {
@@ -230,3 +231,8 @@ h3, h4 { break-after: avoid; }
 .break-before { break-before: auto; }
 
 .colophon { break-inside: avoid; margin-top: 12mm; }
+
+/* ---------- notes page (only when the count would otherwise be odd) ---------- */
+.notes-page { page: notes; break-before: page; }
+@page notes:left { @top-right { content: "Notes"; } }
+.notes-lines div { height: 7.6mm; border-bottom: 0.6pt solid #c9cfdd; }

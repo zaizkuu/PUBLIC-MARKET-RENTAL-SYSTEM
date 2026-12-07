@@ -65,8 +65,9 @@ The logic is in `src/security/accounts.ts`; the screens are
 The operator's manual is one document: `docs/manual.html` is the source, its
 screenshots are in `docs/manual-images/`, and `docs/PMRMS_User_Manual.pdf` is
 the printed copy, laid out for book binding (A4, printed both sides, wider
-inside margin, every part and chapter opening on a right-hand page, contents
-with page numbers, front and back covers, an even page count). The binding
+inside margin, every part and chapter on a new page with no blank pages,
+contents with page numbers, front and back covers, an even page count, with a
+ruled Notes page added before the back cover when the count comes out odd). The binding
 layout is `docs/manual-book.css`. After editing the HTML, rebuild the PDF with
 
 ```bash
