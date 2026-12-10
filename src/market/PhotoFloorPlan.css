@@ -25,14 +25,26 @@
 .photo-camera button{font:inherit;font-size:10px;font-weight:500;padding:7px 9px;border:1px solid var(--plan-border);border-radius:4px;background:var(--plan-surface);color:var(--plan-ink);cursor:pointer}
 .photo-camera button:hover,.photo-camera button[aria-pressed=true]{background:var(--plan-soft)}
 .photo-camera button:disabled{opacity:.4;cursor:default}
-.photo-canvas,.photo-flat{width:100%;height:440px}
-.photo-canvas{touch-action:none}
-.photo-canvas[hidden]{display:none}
-.photo-canvas canvas{display:block;width:100%;height:100%;cursor:grab}
-.photo-canvas canvas:active{cursor:grabbing}
-.photo-flat{display:block;padding:10px}
-.photo-flat g[role=button]{cursor:pointer}
-.photo-flat g[role=button]:focus{outline:none;stroke:#173f5d;stroke-width:.1}
+.photo-flat{display:block;width:100%;height:440px;box-sizing:border-box;padding:70px 14px 64px;touch-action:none;user-select:none;cursor:grab}
+.photo-flat:active{cursor:grabbing}
+.photo-flat:focus-visible{outline:2px solid #4b96c7;outline-offset:-3px}
+.plan-stall{cursor:pointer}
+.plan-stall:hover rect{stroke-width:.14}
+.plan-stall:focus{outline:none}
+.plan-stall:focus-visible rect{stroke:#4b96c7;stroke-width:.16}
+.plan-floor{fill:#eef0f1}
+.plan-block{stroke:#c58f8a;stroke-width:.12}
+.plan-hallway{fill:#d3dfeb;stroke:#7d9cc0;stroke-width:.12}
+.plan-entrance{fill:#ece2cf;stroke:#c58f8a;stroke-width:.12}
+.plan-wall{fill:none;stroke:#8a99a8;stroke-width:.3}
+.plan-stairs{fill:none;stroke:#c9b48f;stroke-width:.07}
+.plan-stairs-name{paint-order:stroke;stroke:#ece2cf;stroke-width:.5px;stroke-linejoin:round}
+.plan-label{font-weight:800;fill:#33506f}
+/* In plan units, like all lettering on the plan: a tenth of a stall's width between letters. */
+.plan-hallway-name{letter-spacing:.18px;opacity:.55}
+.plan-board{font-weight:800;fill:#1e3a8a}
+.plan-feature rect{fill:#bccad5}
+.plan-feature text{font-weight:700;fill:#2c4258}
 .photo-selection-strip{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;min-height:34px;margin:0 12px;padding:7px 10px;background:var(--plan-surface);border:1px solid var(--plan-border);border-radius:5px;color:var(--plan-muted);font-size:11px}
 .photo-selection-strip strong{color:var(--plan-ink)}
 .photo-selection-dot{height:7px;width:7px;background:#d5a332;border-radius:50%}
@@ -57,22 +69,28 @@
 .photo-empty h4{font-size:17px;margin:10px 0}
 .photo-empty p{font-size:12px;color:var(--plan-muted);line-height:1.7;margin:0}
 .photo-footnote{padding:10px 22px;border-top:1px solid var(--plan-border);font-size:10px;line-height:1.6;color:var(--plan-muted);margin:0}
-.photo-loading{height:440px;display:grid;place-items:center;color:var(--plan-muted);font-size:12px}
 .photo-plan :is(button,select):focus-visible{outline:2px solid #4b96c7;outline-offset:3px}
 .photo-scene:fullscreen{background:var(--plan-stage);overflow:auto;width:100vw;height:100vh}
-.photo-scene:fullscreen .photo-canvas,.photo-scene:fullscreen .photo-flat{height:calc(100vh - 150px)}
 :root[data-theme="dark"] .photo-plan{--plan-ink:#e6eef7;--plan-muted:#b1c0d1;--plan-border:#344559;--plan-surface:#1a2738;--plan-soft:#223247;--plan-stage:#101b2a;--plan-active:#355e7b;--plan-green:#79d3ac;--plan-blue:#8cb6ee;box-shadow:none}
 :root[data-theme="dark"] .photo-status-filter .available[aria-pressed=true]{background:#214c3d;color:#a5edcb;border-color:#4f9f7d}
 :root[data-theme="dark"] .photo-status-filter .occupied[aria-pressed=true]{background:#25446a;color:#c0d9ff;border-color:#6b96ca}
 :root[data-theme="dark"] .photo-status-filter .available[aria-pressed=true] b{background:#2b604b}
 :root[data-theme="dark"] .photo-status-filter .occupied[aria-pressed=true] b{background:#335782}
 :root[data-theme="dark"] .photo-note{background:#3a3021;border-color:#685536;color:#f4d7a2}
-:root[data-theme="dark"] .photo-flat>text{fill:var(--plan-ink)}
-:root[data-theme="dark"] .photo-flat g:not([role]) rect{fill:#53677b}
-:root[data-theme="dark"] .photo-flat g:not([role]) text{fill:#f0f6ff}
-:root[data-theme="dark"] .photo-flat g[aria-pressed=true] rect{stroke:#ffe083}
+:root[data-theme="dark"] .plan-floor{fill:#1b2a3b}
+:root[data-theme="dark"] .plan-block{fill:#24364a;stroke:#4a6077}
+:root[data-theme="dark"] .plan-hallway{fill:#2b4159;stroke:#56718f}
+:root[data-theme="dark"] .plan-entrance{fill:#3a3a35;stroke:#6b6455}
+:root[data-theme="dark"] .plan-wall{stroke:#7d90a5}
+:root[data-theme="dark"] .plan-stairs{stroke:#5e5848}
+:root[data-theme="dark"] .plan-stairs-name{stroke:#3a3a35}
+:root[data-theme="dark"] .plan-label{fill:#c9d8e8}
+:root[data-theme="dark"] .plan-board{fill:#a9c8ff}
+:root[data-theme="dark"] .plan-feature rect{fill:#53677b}
+:root[data-theme="dark"] .plan-feature text{fill:#f0f6ff}
+:root[data-theme="dark"] .plan-stall.is-selected rect{stroke:#ffe083}
 @media(max-width:850px){.photo-workspace{grid-template-columns:minmax(0,1fr)}.photo-details{border-left:0;border-top:1px solid var(--plan-border);max-height:290px;padding:16px}.photo-empty{padding:0;display:grid;grid-template-columns:30px 1fr;gap:4px 10px;text-align:left;align-items:center}.photo-empty>.material-symbols-outlined{grid-row:span 2}.photo-empty h4,.photo-empty p{margin:0}}
-@media(max-width:550px){.photo-heading{padding:14px 16px}.photo-heading h3{font-size:20px}.photo-filters{padding:12px 16px;gap:12px}.photo-section-select{width:100%}.photo-section-select select{width:100%;min-width:0}.photo-status-filter button{padding:7px 9px}.photo-canvas,.photo-flat{height:280px}.photo-camera{gap:4px;padding:8px}.photo-camera button{padding:6px 7px}.photo-footnote{padding:10px 16px}.photo-filter-summary{padding:8px 16px}}
+@media(max-width:550px){.photo-heading{padding:14px 16px}.photo-heading h3{font-size:20px}.photo-filters{padding:12px 16px;gap:12px}.photo-section-select{width:100%}.photo-section-select select{width:100%;min-width:0}.photo-status-filter button{padding:7px 9px}.photo-flat{height:280px}.photo-camera{gap:4px;padding:8px}.photo-camera button{padding:6px 7px}.photo-footnote{padding:10px 16px}.photo-filter-summary{padding:8px 16px}}
 
 /* ---------- Floors, search, colour mode and the fuller details panel ---------- */
 .photo-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
@@ -114,8 +132,12 @@
 
 /* ---------- The building view: overlays on the plan and the stall card ---------- */
 .photo-viewport{position:relative}
-.photo-canvas,.photo-flat{height:640px}
-.photo-loading{height:640px}
+.photo-flat{height:720px}
+/* A whole floor lies across the page, using all its width; PhotoScene sets the
+   height its shape needs at that width (these are only the first guesses). */
+.photo-overview .photo-flat{padding:62px 6px}
+.photo-hall .photo-flat{height:680px}
+.photo-corridor .photo-flat{height:360px}
 .photo-floor-switch button{display:inline-flex;align-items:center;gap:6px}
 .photo-floor-switch button .material-symbols-outlined{font-size:17px}
 
@@ -125,7 +147,6 @@
 .photo-floor-badge strong{display:block;font-size:15px;line-height:1.2}
 .photo-floor-badge small{display:block;font-size:11px;opacity:.8}
 .photo-hint{position:absolute;top:16px;right:16px;margin:0;padding:5px 10px;border-radius:999px;background:var(--plan-surface);color:var(--plan-muted);font-size:11px;box-shadow:0 2px 8px #17324d14;pointer-events:none}
-.photo-fallback-note{position:absolute;top:70px;left:14px;margin:0;padding:6px 10px;border-radius:6px;background:#fff9ec;color:#7f683a;font-size:11px}
 
 /* The controls, floating along the bottom of the plan. */
 .photo-controls{position:absolute;left:0;right:0;bottom:14px;width:max-content;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:calc(100% - 28px);padding:6px;border-radius:14px;background:var(--plan-surface);border:1px solid var(--plan-border);box-shadow:0 10px 30px #17324d26}
@@ -135,8 +156,8 @@
 .photo-controls button[aria-pressed=true]{background:var(--plan-active);color:#fff}
 .photo-controls button[aria-pressed=true] .material-symbols-outlined{color:#fff}
 .photo-controls button:disabled{opacity:.4;cursor:default}
-.photo-control-text{display:inline}
-.photo-scene:fullscreen .photo-canvas,.photo-scene:fullscreen .photo-flat{height:100vh}
+.photo-zoom{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:36px;font-size:12px;font-weight:600;color:var(--plan-muted)}
+.photo-scene:fullscreen .photo-flat,.photo-scene.photo-overview:fullscreen .photo-flat{height:100vh}
 
 /* The selected stall, as a card. */
 .photo-details{padding:0;display:flex;flex-direction:column;max-height:none}
@@ -166,9 +187,8 @@
 .photo-legend>span{padding:3px 9px;border-radius:999px;background:var(--plan-surface);border:1px solid var(--plan-border)}
 .photo-legend i{height:9px;width:9px;border-radius:3px}
 :root[data-theme="dark"] .photo-floor-badge{background:#0b1726ee}
-:root[data-theme="dark"] .photo-fallback-note{background:#3a3021;color:#f4d7a2}
 @media(max-width:850px){.photo-details{border-top:1px solid var(--plan-border)}.photo-empty{display:block;text-align:center}.photo-sketch{max-width:150px}}
-@media(max-width:700px){.photo-canvas,.photo-flat,.photo-loading{height:440px}.photo-controls{bottom:8px;gap:2px;padding:4px}.photo-controls button{padding:0 8px;font-size:0;gap:0}.photo-controls button .material-symbols-outlined{font-size:20px}.photo-hint{display:none}.photo-floor-badge{top:8px;left:8px;padding:6px 10px 6px 8px}.photo-floor-badge .material-symbols-outlined{font-size:20px}}
+@media(max-width:700px){.photo-flat{height:440px;padding:58px 8px 56px}.photo-overview .photo-flat{padding:52px 4px 56px}.photo-hall .photo-flat{height:320px}.photo-corridor .photo-flat{height:210px}.photo-zoom{display:none}.photo-controls{bottom:8px;gap:2px;padding:4px}.photo-controls button{padding:0 8px;font-size:0;gap:0}.photo-controls button .material-symbols-outlined{font-size:20px}.photo-hint{display:none}.photo-floor-badge{top:8px;left:8px;padding:6px 10px 6px 8px}.photo-floor-badge .material-symbols-outlined{font-size:20px}}
 
 /* ---------- Buttons in the system's own style ----------
    The system's filled buttons are deep blue (--btn-primary-bg) and fully
@@ -199,12 +219,4 @@
 .photo-view-details{border-radius:999px}
 .photo-card-head{background:var(--plan-active)}
 
-/* Walking: an arrow pad, held down to walk or turn. */
-.photo-walk-pad{position:absolute;right:16px;bottom:74px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:6px;grid-template-areas:". up ." "left down right"}
-.photo-walk-pad button{display:grid;place-items:center;border:1px solid var(--plan-border);border-radius:999px;background:var(--plan-surface);color:var(--plan-active);box-shadow:0 4px 12px #17324d26;cursor:pointer;touch-action:none;user-select:none}
-.photo-walk-pad button:active{background:var(--plan-active);color:#fff}
-.photo-walk-pad .up{grid-area:up}.photo-walk-pad .down{grid-area:down}.photo-walk-pad .left{grid-area:left}.photo-walk-pad .right{grid-area:right}
-.photo-walk-pad .material-symbols-outlined{font-size:24px}
-.photo-scene.is-walking .photo-canvas canvas{cursor:grab}
-@media(max-width:700px){.photo-walk-pad{right:8px;bottom:60px;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,38px)}}
 .photo-unplaced strong{color:var(--plan-ink)}

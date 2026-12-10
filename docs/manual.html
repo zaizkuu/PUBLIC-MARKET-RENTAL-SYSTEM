@@ -927,7 +927,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <div class="card"><div class="card-title"><span class="material-symbols-outlined">gavel</span> Violations</div><p>Section 22/23 citations, offence counting, demerit points and reprimands.</p></div>
   <div class="card"><div class="card-title"><span class="material-symbols-outlined">analytics</span> Analytics</div><p>Seven-section executive report for the Mayor and Market Board.</p></div>
   <div class="card"><div class="card-title"><span class="material-symbols-outlined">menu_book</span> Logbook</div><p>Automatic, timestamped audit trail of every recorded action.</p></div>
-  <div class="card gold"><div class="card-title"><span class="material-symbols-outlined">map</span> Floor Plan</div><p>3D plan of both floors with every stall, its tenant and its status.</p></div>
+  <div class="card gold"><div class="card-title"><span class="material-symbols-outlined">map</span> Floor Plan</div><p>2D plan of both floors with every stall, its tenant and its status.</p></div>
   <div class="card gold"><div class="card-title"><span class="material-symbols-outlined">account_tree</span> Officers</div><p>Organisational board and directory of market officials.</p></div>
   <div class="card gold"><div class="card-title"><span class="material-symbols-outlined">fact_check</span> Verification</div><p>Numbered clearance slips for BPLO permit issuance and renewal.</p></div>
   <div class="card gold"><div class="card-title"><span class="material-symbols-outlined">backup</span> Backup</div><p>One-click export and restore of the entire database as a file.</p></div>
@@ -939,7 +939,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <thead><tr><th style="width:38%">Requirement</th><th>Specification</th></tr></thead>
     <tbody>
       <tr><td><strong>Operating system</strong></td><td>Windows 10 or later, 64-bit</td></tr>
-      <tr><td><strong>Memory</strong></td><td>4 GB minimum; 8 GB recommended for the 3D floor plan</td></tr>
+      <tr><td><strong>Memory</strong></td><td>4 GB minimum; 8 GB recommended</td></tr>
       <tr><td><strong>Disk space</strong></td><td>~400 MB for the application; data grows a few MB per year</td></tr>
       <tr><td><strong>Display</strong></td><td>1280 × 720 minimum; 1920 × 1080 recommended</td></tr>
       <tr><td><strong>Printer</strong></td><td>Any A4-capable printer, portrait orientation</td></tr>
@@ -1303,7 +1303,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 
 <p>The Dashboard answers four questions without a single click: <em>how full is the market</em>, <em>how much has been collected</em>, <em>what is waiting for an officer</em>, and <em>what happened recently</em>. Everything on it is recomputed from live records each time it is opened — there is no refresh button because there is nothing to refresh.</p>
 
-<p>The page opens on the <strong>Market floor plan</strong>: a 3D picture of the market building with every stall in place and named. It has a chapter of its own (Chapter 11). Below the plan come the statistics cards, the earnings panel, the occupancy chart and the activity feed described in this chapter.</p>
+<p>The page opens on the <strong>Market floor plan</strong>: a plan of the market seen from above, with every stall in place and named. It has a chapter of its own (Chapter 11). Below the plan come the statistics cards, the earnings panel, the occupancy chart and the activity feed described in this chapter.</p>
 <div class="figure">
   <div class="figure-body shot"><img src="manual-images/dashboard-floor-plan.jpg" alt="The Dashboard as it opens"/></div>
   <div class="figure-cap"><b>Figure 3.0 — The Dashboard as it opens.</b> The floor plan fills the top of the page. Scroll down for the cards and panels in §3.1 – §3.4.</div>
@@ -2498,15 +2498,15 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <div class="chapter-kicker">Every stall on both floors, where it stands, who holds it, and whether it is open.</div>
 </div>
 
-<p>The <strong>Market floor plan</strong> sits at the top of the Dashboard. It draws the market building in 3D with every stall in place, labelled with its ID and its tenant&rsquo;s surname. It reads the stall and tenant records live: change a tenant or a status anywhere in the system and the plan shows it the next time the Dashboard opens. The plan only shows the records; nothing is changed from it.</p>
-<div class="callout callout-note"><span class="material-symbols-outlined">info</span><div><strong>Positions are schematic.</strong> The ground floor follows the office&rsquo;s own sketch and layout sheets: from the entrance, Kakanin, Vegetables (Fruits &amp; Vegetables, Dried Fish/Eggs and the temporary vendors), Fish and Meat on both sides of the hallway. Neighbours and order are right; distances are not measured. The 2nd-floor list has no drawing, so its stalls are set out in number order (§11.5).</div></div>
+<p>The <strong>Market floor plan</strong> sits at the top of the Dashboard. It draws the market flat, as seen from above, with every stall in place, labelled with its ID and its tenant&rsquo;s surname. Both floors lie across the screen with the way in on the left: the ground floor&rsquo;s entrance, with the hallway running to the right and the sections on both sides of it, and the 2nd floor&rsquo;s stairs, with one long hallway and a row of stalls along each side. Every tenant record that names a stall is on the plan, and a line under it says so, or names any tenant record with no stall assigned. It reads the stall and tenant records live: change a tenant or a status anywhere in the system and the plan shows it the next time the Dashboard opens. The plan only shows the records; nothing is changed from it.</p>
+<div class="callout callout-note"><span class="material-symbols-outlined">info</span><div><strong>Positions are schematic.</strong> The ground floor follows the office&rsquo;s own sketch and layout sheets: from the entrance, Kakanin, Vegetables (Fruits &amp; Vegetables, Dried Fish/Eggs and the temporary vendors), Fish and Meat on both sides of the hallway. Neighbours and order are right; distances are not measured. The 2nd-floor list has no drawing, so that floor is drawn as one long hallway from the stairs, its stalls in number order (§11.5).</div></div>
 
 <h3>11.1 Reading the plan</h3>
 <table class="compact">
   <thead><tr><th style="width:22%">Part of the panel</th><th>What it does</th></tr></thead>
   <tbody>
-    <tr><td><strong>Floor</strong></td><td><code>Ground floor</code> (194 stalls) or <code>2nd floor</code> (53 stalls).</td></tr>
-    <tr><td><strong>Market section</strong></td><td><em>All sections</em> shows the whole ground floor as the office sketched it. The other choices (<em>Vegetable &amp; dry goods</em>, <em>Chicken, beef &amp; pork</em>, and the two Fish blocks) show one area&rsquo;s stalls exactly as its layout sheet places them, larger and easier to read.</td></tr>
+    <tr><td><strong>Floor</strong></td><td><code>Ground floor</code> (210 stalls) or <code>2nd floor</code> (53 stalls). The counts follow the stall records.</td></tr>
+    <tr><td><strong>Market section</strong></td><td><em>All sections</em> shows the whole ground floor as the office sketched it. The other choices (<em>Vegetable &amp; dry goods</em>, <em>Meat</em>, and the Fish blocks) show one area&rsquo;s stalls exactly as its layout sheet places them, larger and easier to read. <em>Fish &middot; 96&ndash;104 / 150&ndash;158</em> is on no layout photograph, so those stalls are set out as two facing rows in number order. <em>Other stalls</em> appears only when the records hold a stall no layout sheet shows, such as one added with <code>Add New Stall</code>.</td></tr>
     <tr><td><strong>Color stalls by</strong></td><td><code>Section</code> colours each stall by its section; <code>Status</code> colours it by occupancy (§11.3). The legend under the plan changes to match.</td></tr>
     <tr><td><strong>Highlight stalls</strong></td><td>Picks out <em>Available</em>, <em>Occupied</em> or <em>Not operating</em> stalls and dims the rest. Each button shows how many there are in view.</td></tr>
     <tr><td><strong>Find a stall or tenant&hellip;</strong></td><td>The search box at the top right (§11.2).</td></tr>
@@ -2517,12 +2517,12 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 <h3>11.2 Finding a stall</h3>
 <div class="steps">
   <div class="step"><div class="step-title">Type in <strong>Find a stall or tenant&hellip;</strong></div>A stall ID (<code>KS-2</code>, <code>ks 2</code> and <code>ps1</code> all work) or part of a tenant&rsquo;s name. Up to eight matches appear, each with its floor and section.</div>
-  <div class="step"><div class="step-title">Press <kbd>Enter</kbd> or click a match</div>The plan switches to the right floor, turns to the stall and lights it in yellow. Its details open in the <strong>Selected stall</strong> card.</div>
+  <div class="step"><div class="step-title">Press <kbd>Enter</kbd> or click a match</div>The plan switches to the right floor and section, zooms in on the stall and outlines it. Its details open in the <strong>Selected stall</strong> card.</div>
   <div class="step"><div class="step-title">Click <code>View details</code></div>Opens the full stall record from Stall Management (§4.5).</div>
 </div>
 <div class="figure">
   <div class="figure-body shot"><img src="manual-images/map-ground-selected.jpg" alt="A stall found by tenant name"/></div>
-  <div class="figure-cap"><b>Figure 11.1 — A stall found by tenant name.</b> Searching &ldquo;redona&rdquo; and pressing Enter found KS-2. The <code>Go to KS-2</code> button in the toolbar turns the view back to it after you have moved around.</div>
+  <div class="figure-cap"><b>Figure 11.1 — A stall found by tenant name.</b> Searching &ldquo;redona&rdquo; and pressing Enter found KS-2. The <code>Go to KS-2</code> button in the toolbar brings it back into view after you have moved around.</div>
 </div>
 <p>You can also simply click any stall in the plan. The <strong>Selected stall</strong> card shows the tenant as the register writes it (SURNAME, GIVEN NAMES), the section, a coloured status, and the floor. Notes from the layout sheet, such as a smudged number or a crossed-out name, appear in a yellow box at the bottom. Click <span class="material-symbols-outlined icon-inline">close</span> to clear the selection.</p>
 
@@ -2549,7 +2549,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 </div>
 
 <h3>11.4 Moving around the plan</h3>
-<p>Drag with the left mouse button to turn the building; drag with the right button to slide it; use the magnifier buttons to zoom in and out. Choosing a single area in <strong>Market section</strong>, or the <code>2D plan</code>, makes small labels easier to read.</p>
+<p>Drag with the left mouse button to slide the plan. Zoom in and out with the magnifier buttons, with <kbd>Ctrl</kbd> + the mouse wheel, or by pinching on a touch screen. With the plan selected, the arrow keys move it, <kbd>+</kbd> and <kbd>&minus;</kbd> zoom, and <kbd>0</kbd> shows all of it again. Choosing a single area in <strong>Market section</strong> makes small labels easier to read. Hover over a stall to see its ID, tenant and status.</p>
 <div class="shot-pair">
 <div class="figure">
   <div class="figure-body shot"><img src="manual-images/map-ground-section.jpg" alt="One section"/></div>
@@ -2564,27 +2564,24 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 <table class="compact">
   <thead><tr><th style="width:22%">Button</th><th>What it does</th></tr></thead>
   <tbody>
-    <tr><td><code>Rotate</code></td><td>Turns the building slowly on its own. Click again to stop.</td></tr>
-    <tr><td><code>Top view</code> / <code>3D view</code></td><td>Looks straight down on the plan, or back at an angle.</td></tr>
-    <tr><td><code>Walk inside</code></td><td>Puts you at eye level in the hallway. Walk with the arrow keys or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, or the on-screen arrows. <code>Exit walk</code> returns to the overview.</td></tr>
-    <tr><td><code>2D plan</code></td><td>A flat drawing of the same stalls. Use it on a computer where the 3D view is slow; the system also switches to it by itself if the computer cannot draw 3D.</td></tr>
-    <tr><td><code>Show roof</code> / <code>Hide roof</code></td><td>Puts the roof on the building, or takes it off.</td></tr>
+    <tr><td>Zoom out / Zoom in</td><td>The magnifier buttons, with the zoom level between them.</td></tr>
+    <tr><td><code>Fit</code></td><td>Shows the whole floor or section again.</td></tr>
     <tr><td><code>Go to &lt;stall&gt;</code></td><td>Appears once a stall is selected; brings it back into view.</td></tr>
     <tr><td><code>Full screen</code></td><td>Fills the screen with the plan. <kbd>Esc</kbd> or <code>Exit full screen</code> returns.</td></tr>
   </tbody>
 </table>
 
 <h3>11.5 The 2nd floor on the plan</h3>
-<p>Click <code>2nd floor</code> under <strong>Floor</strong>. The section box changes to read <em>2nd Floor &middot; PS-1 to PS-54</em>, because the 2nd floor is one section. Searching for a 2nd-floor stall or vendor from either floor switches to it by itself.</p>
+<p>Click <code>2nd floor</code> under <strong>Floor</strong>. The section box changes to read <em>2nd Floor &middot; 53 stalls</em>, because the 2nd floor is one section. Searching for a 2nd-floor stall or vendor from either floor switches to it by itself.</p>
 <div class="figure">
   <div class="figure-body shot"><img src="manual-images/map-2nd-floor-status.jpg" alt="The 2nd floor, coloured by status"/></div>
   <div class="figure-cap"><b>Figure 11.5 — The 2nd floor, coloured by status.</b> PS-40, selected, is Abandoned; PS-41 and PS-42 are Available; the yellow stalls belong to the block the office marked &ldquo;Temporarily vacated&rdquo;.</div>
 </div>
 <div class="grid-2">
-  <div class="card"><div class="card-title"><span class="material-symbols-outlined">format_list_numbered</span> Number order, not a drawing</div><p>The office&rsquo;s 2nd-floor list gives stall numbers but no layout, so the plan sets the stalls out in number order. The Selected stall card says so, and shows the <em>Number on the vendor list</em> instead of a photograph number.</p></div>
+  <div class="card"><div class="card-title"><span class="material-symbols-outlined">format_list_numbered</span> One long hallway</div><p>The office&rsquo;s 2nd-floor list gives stall numbers but no layout. The plan draws the floor as one long hallway with the stairs at its left end and a single row of stalls along each side, the two rows facing each other. The stalls run in number order from the stairs: PS-1 to PS-27 along the top, PS-28 to PS-54 along the bottom. Positions are schematic. The Selected stall card says so, and shows the <em>Number on the vendor list</em> instead of a photograph number.</p></div>
   <div class="card"><div class="card-title"><span class="material-symbols-outlined">sticky_note_2</span> Record notes</div><p>What the list said about a stall, such as an expired LCA or &ldquo;Under close monitoring&rdquo;, shows as the <em>Record note</em>. See §4.7 for how the list was entered.</p></div>
 </div>
-<div class="callout callout-warning"><span class="material-symbols-outlined">warning</span><div><strong>&ldquo;Not on the map&rdquo;.</strong> If a tenant holds a stall the plan has no place for (for example a stall added later under a new number), a line under the plan names them. The tenant record is fine; only the drawing lacks that stall.</div></div>
+<div class="callout callout-warning"><span class="material-symbols-outlined">warning</span><div><strong>Stalls no sheet shows.</strong> If the records hold a stall the layout sheets have no place for (for example one added later under a new number), it still appears, with its tenant, under <em>Other stalls</em> in the Market section box. A line under the plan names any tenant record with no stall assigned.</div></div>
 
 <!-- ============================================================
      PART IV
@@ -3086,7 +3083,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <tr><td><strong>The sign-in page says the account is locked</strong></td><td>Five wrong passwords in a row lock it for 5 minutes, doubling each further round up to an hour, even across a restart. Wait for the time shown, or use <strong>Forgot password?</strong> with the recovery code (§1.10).</td></tr>
     <tr><td><strong>The password is forgotten</strong></td><td>Click <strong>Forgot password?</strong> and type the recovery code. Write down the new code it shows; the old one stops working (§1.10).</td></tr>
     <tr><td><strong>The screen locked by itself</strong></td><td>Nobody used it for the time set in <strong>Settings → Sign-in Security</strong>. Type the password; the page underneath is as you left it (§1.9, §14.3).</td></tr>
-    <tr><td><strong>The floor plan is flat, or slow</strong></td><td>The computer cannot draw 3D, so the 2D plan is shown instead. Everything else works the same. On a slow computer, click <code>2D plan</code> yourself (§11.4).</td></tr>
+    <tr><td><strong>The floor plan labels are too small</strong></td><td>Zoom in with the magnifier buttons or <kbd>Ctrl</kbd> + the mouse wheel, or choose one area under <strong>Market section</strong> (§11.4).</td></tr>
     <tr><td><strong>A 2nd-floor tenant shows &ldquo;No Rent Set&rdquo;</strong></td><td>Expected until the office sets the 2nd-floor rate (§4.7).</td></tr>
     <tr><td><strong>Notification count looks wrong</strong></td><td>Counts are computed live, never stored. If a count seems wrong, the underlying record is wrong — check for rent still unticked, or a citation still open (§2.4).</td></tr>
     <tr><td><strong>Transferring to another computer</strong></td><td><strong>Support → Download Full Backup</strong> on the old machine, carry the file on a USB drive, then <strong>Support → Upload Backup File</strong> on the new one (§15.1).</td></tr>

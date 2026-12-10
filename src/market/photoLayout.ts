@@ -2,7 +2,9 @@
 // Units are schematic: the photos do not establish measured dimensions or
 // the relative location of the separate fish, meat and produce sheets.
 // 'upper' is the 2nd floor, which has its own view and never joins the ground-floor overview.
-export type PhotoArea = 'produce' | 'meat' | 'fish-a' | 'fish-b' | 'upper';
+// 'fish-c' holds the fish stalls the photographs leave out, and 'other' any
+// ground-floor stall the records hold that no sheet places (see placeStalls).
+export type PhotoArea = 'produce' | 'meat' | 'fish-a' | 'fish-b' | 'fish-c' | 'other' | 'upper';
 export type PhotoView = PhotoArea | 'all';
 // 'All sections' does not join these sheets together: it follows the office's
 // sketch of the whole floor instead (overviewLayout.ts).
@@ -13,7 +15,10 @@ export const PHOTO_AREAS: { id: PhotoArea; name: string; caption: string }[] = [
   { id: 'meat', name: 'Meat', caption: 'Two facing rows · photos 3–4' },
   { id: 'fish-a', name: 'Fish · 105–116 / 138–149', caption: 'Two facing rows with the left access gap · photo 5' },
   { id: 'fish-b', name: 'Fish · 117–137', caption: 'Power room, stairs and facing stalls · photo 6' },
+  { id: 'fish-c', name: 'Fish · 96–104 / 150–158', caption: 'Not on the layout photographs · two facing rows in number order' },
 ];
+/* Only listed when the records hold a ground-floor stall no sheet places. */
+export const OTHER_AREA: { id: PhotoArea; name: string; caption: string } = { id: 'other', name: 'Other stalls', caption: 'Stalls the layout sheets do not show · in number order' };
 export const PHOTO_POSITIONS: PhotoPosition[] = [];
 const add = (number: number, area: PhotoArea, x: number, z: number, w = 1.8) => PHOTO_POSITIONS.push({ number, area, x, z, w, d: 1.7 });
 const col = (i: number) => i * 1.9 + Math.floor(i / 2) * .65;
@@ -38,6 +43,10 @@ for(let n=138;n<=149;n++)add(n,'fish-a',(n-138)*1.9+(n>138?.65:0),4);
 add(125,'fish-b',0,0);add(124,'fish-b',1.9,0);
 for(let n=123;n>=117;n--)add(n,'fish-b',(128-n)*1.9,0);
 for(let n=126;n<=137;n++)add(n,'fish-b',(n-126)*1.9,4);
+// Fish 96–104 and 150–158 are on the masterlist but on none of the photographs,
+// so they are set out schematically as two facing rows in number order.
+for(let n=96;n<=104;n++)add(n,'fish-c',(n-96)*1.9,0);
+for(let n=150;n<=158;n++)add(n,'fish-c',(n-150)*1.9,4);
 export const PHOTO_FEATURES = [
   {area:'produce',label:'CR',x:col(6),z:0,w:4.35,d:3.5},
   {area:'produce',label:'R-1 / R-2',x:0,z:0,w:1.8,d:3.5},
@@ -56,6 +65,32 @@ const upperCol = (i: number) => i * 1.9 + Math.floor(i / 7) * 1.3;
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 ([[range(1, 14), 0], [range(15, 28), 3.6], [range(29, 42), 5.3], [range(43, 54).filter((n) => n !== 51), 8.9]] as [number[], number][])
   .forEach(([numbers, z]) => numbers.forEach((number, i) => UPPER_POSITIONS.push({ number, area: 'upper', x: upperCol(i), z, w: 1.8, d: 1.7 })));
+
+export type PlacedStall = PhotoPosition & { id: string };
+/**
+ * Where each stall the records hold goes on the plan, in the order given. A
+ * stall stands on the spot painted with its number — the layout sheets' on the
+ * ground floor, the vendor list's upstairs — when that spot is still free.
+ * Every other stall (one added since, or one whose number is already taken) is
+ * still drawn, set out schematically in the order given: on the ground floor in
+ * a section of its own ('other'), upstairs in rows after the vendor list's.
+ */
+export function placeStalls(stalls: { id: string; upper: boolean; number: number }[]): PlacedStall[] {
+  const spots = { ground: new Map(PHOTO_POSITIONS.map((p) => [p.number, p])), upper: new Map(UPPER_POSITIONS.map((p) => [p.number, p])) };
+  const taken = new Set<PhotoPosition>();
+  const upperStart = Math.max(...UPPER_POSITIONS.map((p) => p.z + p.d)) + 1.9;
+  let ground = 0, upper = 0;
+  return stalls.map((s) => {
+    const spot = (s.upper ? spots.upper : spots.ground).get(s.number);
+    if (spot && !taken.has(spot)) { taken.add(spot); return { ...spot, id: s.id }; }
+    if (s.upper) {
+      const i = upper++;
+      return { id: s.id, number: s.number, area: 'upper', x: upperCol(i % 14), z: upperStart + Math.floor(i / 14) * 2.4, w: 1.8, d: 1.7 };
+    }
+    const i = ground++;
+    return { id: s.id, number: s.number, area: 'other', x: (i % 10) * 1.9 + (i % 10 >= 5 ? .65 : 0), z: Math.floor(i / 10) * 2.4, w: 1.8, d: 1.7 };
+  });
+}
 
 // Stalls on the layout that are not rented to anyone.
 export const FACILITY_IDS = new Set(['FV-95']);

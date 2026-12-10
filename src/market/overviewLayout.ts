@@ -36,9 +36,12 @@ export type OverviewBlock = Rect & { key: string; side: 'left' | 'right'; tone: 
 /** A section sign hung over the hallway, centred on (x, z). */
 export type OverviewBoard = { text: string; x: number; z: number };
 export type OverviewPlan = {
+  /** 'hall': entered through the open front at the bottom, the hallway running up the page.
+      'corridor': one long hallway across the page, the stairs inside the walls at its left end. */
+  kind: 'hall' | 'corridor';
   /** The tiled hall floor the building is built round (the walkway lies outside it). */
   floor: { minX: number; maxX: number; minZ: number; maxZ: number };
-  /** The open entrance area, from the first stalls to the front of the floor. */
+  /** The open entrance area, from the first stalls to the front of the floor; in a corridor, the stairs. */
   entrance: Rect;
   hallway: Rect;
   /** A clear stretch of the hallway where its name is painted. */
@@ -64,9 +67,12 @@ const BLOCKS: { key: string; codes: string[]; perRow: number; tone: string }[] =
   { key: 'vegetables', codes: ['TS', 'DS', 'FV'], perRow: 6, tone: '#dcdbcf' },
   { key: 'fish-meat', codes: ['FS', 'MS'], perRow: 6, tone: '#d5d9da' },
 ];
+/** The section codes the overview has a block for; buildOverview refuses any other. */
+export const OVERVIEW_CODES = new Set(BLOCKS.flatMap((b) => b.codes));
 const BOARDS: Record<string, string> = { KS: 'KAKANIN', FV: 'VEGETABLES', FS: 'FISH', MS: 'MEAT' };
-/* The two fish sheets side by side, row A to the left of row B, as the map shows them. */
-const SHEET_X: Record<string, number> = { 'fish-b': 27 };
+/* The two fish sheets side by side, row A to the left of row B, as the map shows
+   them, and the fish rows no photograph shows to the left of row A, read last. */
+const SHEET_X: Record<string, number> = { 'fish-b': 27, 'fish-c': -20 };
 
 const pairStep = 2 * D + AISLE;
 /** Distance of row k from the front of its block. */
@@ -155,23 +161,91 @@ export function buildOverview(stalls: { id: string; area: string; x: number; z: 
   }));
   const boards = boardSpans.map((b) => ({ text: b.text, x: x0, z: z((b.t0 + b.t1) / 2) }));
 
-  /* The hallway's name goes in the longest stretch with no sign over it. Seen
-     from the street the signs hang above, so they look to stand about 4 units
-     further in than they do from overhead: the name keeps clear of both. */
-  const signs = boards.map((b) => b.z).sort((a, b) => a - b);
+  /* The hallway's name goes midway along its longest stretch with no sign,
+     between two signs or a sign and an end of the hallway, clear of the signs. */
+  const signs = [0, ...boards.map((b) => b.z).sort((a, b) => a - b), Math.max(0, total)];
   let gap = { from: 0, to: 0 };
   for (let i = 1; i < signs.length; i++) if (signs[i] - signs[i - 1] > gap.to - gap.from) gap = { from: signs[i - 1], to: signs[i] };
-  const clearFrom = gap.from + 0.7, clearTo = gap.to - 5.1;
-  const labelLength = Math.max(0, Math.min(10, (clearTo - clearFrom) * 0.9));
+  const clearFrom = gap.from + 1.5, clearTo = gap.to - 1.5;
+  const labelLength = Math.max(0, Math.min(10, clearTo - clearFrom));
 
   const right = columnX('right', WIDEST - 1) + W;
   return {
+    kind: 'hall',
     floor: { minX: -MARGIN, maxX: right + MARGIN, minZ: -1.5, maxZ: total + LOBBY },
     entrance: { x: x0 - ENTRANCE_W / 2, z: total, w: ENTRANCE_W, d: LOBBY },
     hallway: { x: x0 - HALL / 2, z: 0, w: HALL, d: total },
     hallwayLabel: { x: x0 - HALL * 0.31, z: (clearFrom + clearTo) / 2 - labelLength / 2, w: HALL * 0.62, d: labelLength },
     blocks,
     boards,
+    slots,
+  };
+}
+
+/** The plan turned a quarter, so the hall lies across the page like the 2nd
+    floor: the entrance on the left and the hallway running to the right.
+    Turned rather than flipped, so the left-hand side of the hallway, walking
+    in, is at the top. */
+export function turnOverview(plan: OverviewPlan): OverviewPlan {
+  const front = plan.floor.maxZ;
+  const turn = <T extends Rect>(r: T): T => ({ ...r, x: front - r.z - r.d, z: r.x, w: r.d, d: r.w });
+  const f = plan.floor;
+  return {
+    ...plan,
+    floor: { minX: front - f.maxZ, maxX: front - f.minZ, minZ: f.minX, maxZ: f.maxX },
+    entrance: turn(plan.entrance),
+    hallway: turn(plan.hallway),
+    hallwayLabel: turn(plan.hallwayLabel),
+    blocks: plan.blocks.map(turn),
+    boards: plan.boards.map((b) => ({ text: b.text, x: front - b.z, z: b.x })),
+    slots: new Map([...plan.slots].map(([id, slot]) => [id, turn(slot)])),
+  };
+}
+
+/* ============================================================
+   The 2nd floor: one long hallway
+   ============================================================
+
+   The 2nd-floor list has no drawing. The floor is one long hallway with the
+   stairs at its left end and a single row of stalls along each side, the two
+   rows facing each other across it. The stalls go in the order given (number
+   order), the first half along the top from the stairs, the rest along the
+   bottom, also from the stairs. Distances are schematic. */
+
+const C_HALL = 5;        // the hallway between the two rows
+const C_MARGIN = 1.2;    // floor between the rows and the long walls
+const STAIRS_W = 6;      // the stairwell at the left end
+const C_GAP = 1.2;       // from the stairwell to the first stalls
+const C_END = 1.5;       // floor past the last stalls
+
+export function buildCorridor(stalls: { id: string }[]): OverviewPlan {
+  const perRow = Math.max(1, Math.ceil(stalls.length / 2));
+  const x0 = C_MARGIN + STAIRS_W + C_GAP;
+  const topZ = C_MARGIN, bottomZ = C_MARGIN + D + C_HALL;
+  const depth = bottomZ + D + C_MARGIN;
+  const length = x0 + (perRow - 1) * COL + W + C_END;
+  const slots = new Map<string, OverviewSlot>();
+  stalls.forEach((s, i) => {
+    const top = i < perRow, j = top ? i : i - perRow;
+    /* Walking in from the stairs, the top row is on the left-hand side. */
+    slots.set(s.id, { x: x0 + j * COL, z: top ? topZ : bottomZ, w: W, d: D, face: top ? 1 : -1, side: top ? 'left' : 'right' });
+  });
+  const pad = 0.35, tone = '#d3e0de';
+  const rowLength = (n: number) => Math.max(0, n - 1) * COL + W + 2 * pad;
+  const stairs = { x: C_MARGIN / 2, z: C_MARGIN / 2, w: STAIRS_W, d: depth - C_MARGIN };
+  /* The hallway opens straight off the stairwell and runs to the far end. */
+  const hallway = { x: stairs.x + stairs.w, z: topZ + D + 0.6, w: length - stairs.x - stairs.w, d: C_HALL - 1.2 };
+  return {
+    kind: 'corridor',
+    floor: { minX: 0, maxX: length, minZ: 0, maxZ: depth },
+    entrance: stairs,
+    hallway,
+    hallwayLabel: { x: hallway.x + hallway.w / 2 - 5, z: hallway.z, w: 10, d: hallway.d },
+    blocks: [
+      { key: 'upper-top', side: 'left', tone, x: x0 - pad, z: topZ - pad, w: rowLength(perRow), d: D + 2 * pad },
+      { key: 'upper-bottom', side: 'right', tone, x: x0 - pad, z: bottomZ - pad, w: rowLength(stalls.length - perRow), d: D + 2 * pad },
+    ],
+    boards: [],
     slots,
   };
 }

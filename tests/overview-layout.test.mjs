@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildOverview } from '../src/market/overviewLayout.ts';
+import { buildCorridor, buildOverview, turnOverview } from '../src/market/overviewLayout.ts';
 import { buildDirectory } from '../src/market/directory.ts';
 import { PHOTO_POSITIONS } from '../src/market/photoLayout.ts';
 
@@ -96,4 +96,61 @@ test('rows stand back to back in pairs, counters opening onto the aisles', () =>
     assert.ok(partner && partner.face === 1, `${s.id} has no row back to back with it`);
   }
   assert.ok(slots.filter((s) => s.face === -1).length > slots.length / 3, 'most rows are paired');
+});
+
+test('the 2nd floor is one long hallway: stairs at the left end, one row of stalls facing each other on each side', async () => {
+  const { UPPER_POSITIONS } = await import('../src/market/photoLayout.ts');
+  /* As the map passes them in: every stall on the vendor list, in number order. */
+  const upper = [...UPPER_POSITIONS].sort((a, b) => a.number - b.number).map((p) => ({ id: `PS-${p.number}` }));
+  const up = buildCorridor(upper);
+  assert.equal(up.kind, 'corridor');
+  assert.deepEqual([...up.slots.keys()].sort(), upper.map((s) => s.id).sort());
+  const placed = [...up.slots.entries()].map(([id, s]) => ({ id, number: Number(id.split('-')[1]), ...s }));
+  for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {
+    assert.ok(!overlaps(placed[i], placed[j]), `Overlap: ${placed[i].id} and ${placed[j].id}`);
+  }
+  const { hallway: h, entrance: stairs, floor } = up;
+  for (const s of placed) {
+    assert.ok(!overlaps(s, h) && !overlaps(s, stairs), `${s.id} stands in the hallway or the stairwell`);
+    assert.ok(s.x >= stairs.x + stairs.w, `${s.id} is not past the stairs`);
+    assert.ok(s.x >= floor.minX && s.x + s.w <= floor.maxX && s.z >= floor.minZ && s.z + s.d <= floor.maxZ, `${s.id} is off the floor`);
+  }
+  /* Exactly two rows, one above the hallway and one below it, facing each other. */
+  const rows = [...new Set(placed.map((s) => s.z))].sort((a, b) => a - b);
+  assert.equal(rows.length, 2);
+  const top = placed.filter((s) => s.z === rows[0]).sort((a, b) => a.x - b.x), bottom = placed.filter((s) => s.z === rows[1]).sort((a, b) => a.x - b.x);
+  assert.ok(top.every((s) => s.z + s.d <= h.z) && bottom.every((s) => s.z >= h.z + h.d), 'the rows are on either side of the hallway');
+  assert.ok(Math.abs(top.length - bottom.length) <= 1);
+  /* In number order from the stairs: the first half along the top, the rest along the bottom. */
+  assert.deepEqual(top.map((s) => s.id), upper.slice(0, top.length).map((s) => s.id));
+  assert.deepEqual(bottom.map((s) => s.id), upper.slice(top.length).map((s) => s.id));
+  assert.equal(top[0].id, 'PS-1');
+  /* Long, across the page, the hallway running from the stairs to the far end. */
+  assert.ok(floor.maxX - floor.minX > 3 * (floor.maxZ - floor.minZ), 'the floor is long');
+  assert.ok(h.w > h.d && h.x <= stairs.x + stairs.w + 0.01 && h.x + h.w >= Math.max(...placed.map((s) => s.x + s.w)), 'the hallway runs the length of the floor');
+  assert.ok(stairs.x < floor.minX + 1, 'the stairs are at the left end');
+});
+
+test('turned for the map, the ground floor lies across like the 2nd floor: entrance on the left, nothing moved but turned', () => {
+  const across = turnOverview(plan);
+  const { entrance: e, hallway: h, floor: f } = across;
+  assert.ok(f.maxX - f.minX > f.maxZ - f.minZ, 'the hall lies across the page');
+  assert.ok(h.w > h.d, 'the hallway runs left to right');
+  assert.ok(Math.abs(e.x - f.minX) < 0.001, 'the entrance is at the left end');
+  assert.ok(Math.abs(h.x - (e.x + e.w)) < 0.001, 'the hallway starts where the entrance ends');
+  const turned = [...across.slots.entries()].map(([id, s]) => ({ id, ...s }));
+  assert.equal(turned.length, slots.length);
+  for (let i = 0; i < turned.length; i++) {
+    const s = turned[i];
+    assert.ok(s.x >= f.minX && s.x + s.w <= f.maxX && s.z >= f.minZ && s.z + s.d <= f.maxZ, `${s.id} is off the floor`);
+    assert.ok(!overlaps(s, h) && !overlaps(s, e), `${s.id} stands in the hallway or the entrance`);
+    for (let j = i + 1; j < turned.length; j++) assert.ok(!overlaps(s, turned[j]), `Overlap: ${s.id} and ${turned[j].id}`);
+    /* Turned, not flipped: walking in from the entrance, the left-hand side is at the top. */
+    assert.ok(s.side === 'left' ? s.z + s.d <= h.z : s.z >= h.z + h.d, `${s.id} is on the wrong side of the hallway`);
+  }
+  /* Kakanin is still first in from the entrance, Meat at the far end. */
+  const reach = (code) => turned.filter((s) => s.id.startsWith(code + '-')).map((s) => s.x);
+  assert.ok(Math.max(...reach('KS')) < Math.min(...reach('MS')));
+  assert.deepEqual(across.boards.map((b) => b.text), plan.boards.map((b) => b.text));
+  assert.ok(across.boards.every((b) => Math.abs(b.z - (h.z + h.d / 2)) < 0.01 && b.x >= h.x && b.x <= h.x + h.w), 'the signs hang over the hallway');
 });

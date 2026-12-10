@@ -120,10 +120,9 @@ refuses every outgoing network request from the window (`keepOffline()` in
 `electron/main.cjs`), so nothing can quietly start depending on the internet or
 send records anywhere. Links the operator clicks (the Support page's e-mail
 addresses, the map's source references) open in the system browser. The market
-map opens to an interactive 3D floor plan built from the saved section and
-stall geometry, with its renderer and labels bundled locally — no Google Maps,
-Street View or remote model. A 2D view is available for editing and as an
-automatic fallback when 3D graphics are unavailable. Browser sessions keep the
+map opens to an interactive 2D floor plan, drawn from above from the stall and
+tenant records, with every tenant who holds a stall named on it — no Google
+Maps, Street View or remote model. Browser sessions keep the
 last published layout on the device as an offline fallback, and layout
 administration is available when the local map service is running. Fonts and icons are vendored
 in `public/fonts/`; regenerate them with `scripts/fetch-fonts.mjs` if the
