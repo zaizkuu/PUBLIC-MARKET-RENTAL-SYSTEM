@@ -62,13 +62,27 @@ The logic is in `src/security/accounts.ts`; the screens are
 
 ## User manual
 
+There are two printed books. The Installation Manual (`docs/install-manual.html`
+→ `docs/PMRMS_Installation_Manual.pdf`) covers installing, first setup,
+updating, moving and removing the system, and is built with
+`node scripts/generate-manual-pdf.mjs install`. Both books share
+`docs/manual-base.css` (styles) and `docs/manual-book.css` (binding layout).
+
 The operator's manual is one document: `docs/manual.html` is the source, its
 screenshots are in `docs/manual-images/`, and `docs/PMRMS_User_Manual.pdf` is
-the printed copy. After editing the HTML, rebuild the PDF with
+the printed copy, laid out for book binding (A4, printed both sides, wider
+inside margin, every part and chapter on a new page with no blank pages,
+contents with page numbers, front and back covers, an even page count, with a
+ruled Notes page added before the back cover when the count comes out odd). The binding
+layout is `docs/manual-book.css`. After editing the HTML, rebuild the PDF with
 
 ```bash
 node scripts/generate-manual-pdf.mjs
 ```
+
+It prints twice: the first print finds the page every heading lands on, the
+second fills in the contents. Set `PUPPETEER_EXECUTABLE_PATH` to use a Chrome
+that is already installed.
 
 ## Build
 

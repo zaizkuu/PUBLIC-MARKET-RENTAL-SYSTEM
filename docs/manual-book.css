@@ -1,0 +1,238 @@
+/* ============================================================
+   PMRMS USER MANUAL — BOUND EDITION
+   Laid over manual.html by scripts/generate-manual-pdf.mjs.
+
+   A4 portrait, printed on both sides and bound on the left edge:
+   - mirrored margins, the wider one on the inside (binding) edge;
+   - every part and chapter opens on a new page, and no page is left blank;
+   - running heads and page numbers on the outer edge;
+   - the back cover is the last, even, page (a ruled Notes page goes in
+     front of it when the count would otherwise be odd).
+   ============================================================ */
+
+@page {
+  size: A4 portrait;
+  margin: 22mm 16mm 20mm 24mm;
+}
+@page :right { margin-left: 24mm; margin-right: 16mm; }
+@page :left  { margin-left: 16mm; margin-right: 24mm; }
+
+/* Page furniture shared by every text page. The per-chapter rules that the
+   generator adds only change the running head's words. */
+@page :left {
+  @top-left {
+    content: "Public Market Rental Monitoring System";
+    font: 600 7.5pt Inter, sans-serif; color: #243B8F;
+    vertical-align: bottom; padding-bottom: 3mm;
+    border-bottom: 0.5pt solid #c9cfdd;
+  }
+  @top-center { content: ""; border-bottom: 0.5pt solid #c9cfdd; vertical-align: bottom; }
+  @top-right {
+    content: "Operator\2019s User Manual";
+    font: 400 7.5pt Inter, sans-serif; color: #8b93a5;
+    vertical-align: bottom; padding-bottom: 3mm;
+    border-bottom: 0.5pt solid #c9cfdd;
+  }
+  @bottom-left {
+    content: counter(page);
+    font: 800 9pt Inter, sans-serif; color: #243B8F;
+    vertical-align: top; padding-top: 4mm;
+  }
+  @bottom-right {
+    content: "PMRMS-UM-001 \00B7  Version 2.0";
+    font: 400 6.8pt Inter, sans-serif; color: #a3aabb;
+    vertical-align: top; padding-top: 5mm;
+  }
+}
+@page :right {
+  @top-left {
+    content: "Municipality of Tanauan, Leyte \00B7  Market Office";
+    font: 400 7.5pt Inter, sans-serif; color: #8b93a5;
+    vertical-align: bottom; padding-bottom: 3mm;
+    border-bottom: 0.5pt solid #c9cfdd;
+  }
+  @top-center { content: ""; border-bottom: 0.5pt solid #c9cfdd; vertical-align: bottom; }
+  @top-right {
+    content: "Public Market Rental Monitoring System";
+    font: 600 7.5pt Inter, sans-serif; color: #243B8F;
+    vertical-align: bottom; padding-bottom: 3mm;
+    border-bottom: 0.5pt solid #c9cfdd;
+  }
+  @bottom-left {
+    content: "Controlled copy \2014  for Market Office use";
+    font: 400 6.8pt Inter, sans-serif; color: #a3aabb;
+    vertical-align: top; padding-top: 5mm;
+  }
+  @bottom-right {
+    content: counter(page);
+    font: 800 9pt Inter, sans-serif; color: #243B8F;
+    vertical-align: top; padding-top: 4mm;
+  }
+}
+
+/* Covers and part openers carry no furniture and run to the paper's edge. */
+@page cover { margin: 0; }
+@page cover:left  { margin: 0; @top-left { content: none; border: none } @top-center { content: none; border: none } @top-right { content: none; border: none } @bottom-left { content: none } @bottom-right { content: none } }
+@page cover:right { margin: 0; @top-left { content: none; border: none } @top-center { content: none; border: none } @top-right { content: none; border: none } @bottom-left { content: none } @bottom-right { content: none } }
+@page part:right  { margin: 0; @top-left { content: none; border: none } @top-center { content: none; border: none } @top-right { content: none; border: none } @bottom-left { content: none } @bottom-right { content: none } }
+@page part:left   { margin: 0; @top-left { content: none; border: none } @top-center { content: none; border: none } @top-right { content: none; border: none } @bottom-left { content: none } @bottom-right { content: none } }
+
+/* A spacer is a page left blank on purpose, so that what follows it opens
+   on the proper side. The generator puts them in. */
+.spacer { page: spacer; height: 0; }
+.spacer::after { content: "This page is intentionally left blank."; display: block; padding-top: 118mm; text-align: center; font-size: 8pt; font-style: italic; color: #a3aabb; }
+@page spacer:left  { @top-left { content: none; border: none } @top-center { content: none; border: none } @top-right { content: none; border: none } @bottom-left { content: none } @bottom-right { content: none } }
+@page spacer:right { @top-left { content: none; border: none } @top-center { content: none; border: none } @top-right { content: none; border: none } @bottom-left { content: none } @bottom-right { content: none } }
+.side-probes { font-size: 1px; line-height: 1px; color: transparent; }
+
+/* The blank left-hand pages that push a chapter onto the right carry
+   nothing at all — a printer reads them as intentionally blank. */
+@page :blank {
+  @top-left { content: none; border: none } @top-center { content: none; border: none }
+  @top-right { content: none; border: none } @bottom-left { content: none } @bottom-right { content: none }
+}
+
+html { font-size: 10.5pt; }
+body { line-height: 1.52; }
+p { hyphens: auto; }
+
+/* ---------- covers ---------- */
+.cover {
+  page: cover;
+  width: 210mm; height: 297mm;
+  padding: 30mm 22mm 18mm 26mm;
+  break-after: page;
+  border-radius: 0;
+}
+.cover-seal { width: 118px; height: 118px; margin-bottom: 18px; }
+.cover-title { font-size: 34pt; margin-top: 4mm; }
+.cover-sub { font-size: 13pt; }
+.cover-badge { margin-top: 26px; }
+.cover-edition {
+  margin-top: 16mm; font-size: 10pt; letter-spacing: 3px; text-transform: uppercase;
+  color: rgba(255,255,255,0.78);
+}
+.cover-edition b { color: var(--gold-light); font-weight: 800; }
+
+/* The inside of the front cover is left blank on purpose. */
+.cover-verso { page: cover; break-before: left; height: 297mm; width: 210mm; break-after: page; }
+
+.back-cover {
+  page: cover;
+  break-before: left;
+  width: 210mm; height: 297mm;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  padding: 0 24mm 26mm 20mm; text-align: center; color: #fff;
+  background: linear-gradient(158deg, var(--navy) 0%, var(--navy-mid) 52%, var(--violet) 100%);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.back-cover img { width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--gold); object-fit: cover; margin-bottom: 12px; }
+.back-cover .bc-title { font-size: 13pt; font-weight: 800; }
+.back-cover .bc-sub { font-size: 9.5pt; color: var(--gold-light); margin-top: 3px; }
+.back-cover .bc-meta { font-size: 8pt; color: rgba(255,255,255,0.62); margin-top: 10px; line-height: 1.6; }
+.back-cover .bc-blurb {
+  max-width: 120mm; margin: 0 auto 30mm; font-size: 10.5pt; line-height: 1.6; color: rgba(255,255,255,0.86);
+}
+.back-cover .bc-rule { width: 54px; height: 3px; background: var(--gold); border-radius: 2px; margin: 0 auto 14px; }
+
+/* ---------- front matter ---------- */
+
+
+/* ---------- table of contents ---------- */
+.book-toc { font-size: 9.4pt; }
+.book-toc a { color: inherit; text-decoration: none; }
+.book-toc .t-part {
+  break-after: avoid; break-inside: avoid;
+  margin: 14px 0 6px; padding: 6px 10px;
+  background: var(--navy); color: #fff; border-radius: 4px;
+  font-size: 8.2pt; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase;
+  display: flex; justify-content: space-between;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.book-toc .t-part:first-child { margin-top: 0; }
+.book-toc .t-part .pg { color: var(--gold-light); }
+.book-toc .t-row { display: flex; align-items: baseline; gap: 6px; break-inside: avoid; }
+.book-toc .t-ch { margin-top: 7px; font-weight: 800; color: var(--ink); font-size: 10pt; break-after: avoid; }
+.book-toc .t-sec { padding-left: 30px; color: var(--text-2); font-size: 8.9pt; line-height: 1.55; }
+.book-toc .num { min-width: 24px; color: var(--blue); font-weight: 800; font-variant-numeric: tabular-nums; }
+.book-toc .t-sec .num { min-width: 30px; color: var(--text-3); font-weight: 600; }
+.book-toc .lead { flex: 1; border-bottom: 1px dotted #b8bfcf; transform: translateY(-3px); min-width: 12px; }
+.book-toc .pg { min-width: 22px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); }
+.book-toc .t-sec .pg { font-weight: 500; color: var(--text-2); }
+
+/* ---------- part openers: a full right-hand page ---------- */
+.book-part { page: part; }
+.part {
+  page: part;
+  break-after: page;
+  width: 210mm; height: 297mm; margin: 0; border-radius: 0;
+  display: block; position: relative;
+  padding: 0;
+  background: #fff;
+}
+.part .part-band {
+  height: 150mm; padding: 60mm 18mm 0 26mm;
+  background: linear-gradient(158deg, var(--navy) 0%, var(--navy-mid) 55%, var(--violet) 100%);
+  color: #fff; position: relative; overflow: hidden;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.part .part-band::after {
+  content: ''; position: absolute; width: 420px; height: 420px; border-radius: 50%;
+  border: 1px solid rgba(226,166,60,0.3); right: -150px; top: -120px;
+}
+.part .part-no {
+  display: inline-block; font-size: 10pt; padding: 5px 16px; letter-spacing: 3px;
+}
+.part .part-name { display: block; font-size: 34pt; font-weight: 800; letter-spacing: -0.8px; margin-top: 8mm; line-height: 1.1; }
+.part .part-desc { display: block; margin: 6mm 0 0; max-width: 130mm; text-align: left; font-size: 11.5pt; color: rgba(255,255,255,0.8); line-height: 1.5; }
+.part .part-list { padding: 16mm 18mm 0 26mm; }
+.part .part-list-title { font-size: 8pt; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--text-3); margin-bottom: 4mm; }
+.part .part-list .pl-row { display: flex; align-items: baseline; gap: 10px; padding: 3.2mm 0; border-bottom: 1px solid var(--line-soft); font-size: 12pt; }
+.part .part-list .pl-num { color: var(--gold); font-weight: 800; min-width: 22mm; font-size: 10pt; letter-spacing: 1px; text-transform: uppercase; }
+.part .part-list .pl-title { font-weight: 700; color: var(--ink); flex: 1; }
+.part .part-list .pl-pg { color: var(--text-2); font-variant-numeric: tabular-nums; font-size: 10pt; }
+
+/* ---------- chapter openers ---------- */
+.book-chapter { }
+.book-chapter > .chapter-header {
+  display: grid; grid-template-columns: auto 1fr; gap: 0 9mm; align-items: end;
+  margin: 6mm 0 9mm; padding: 0 0 6mm;
+  background: none; border: none; border-bottom: 2.5pt solid var(--navy); border-radius: 0;
+  position: relative;
+}
+.book-chapter > .chapter-header::after {
+  content: ''; position: absolute; left: 0; bottom: -2.5pt; width: 38mm; height: 2.5pt; background: var(--gold);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.book-chapter > .chapter-header .chapter-icon {
+  grid-row: 1 / span 2; width: auto; height: auto; background: none; border-radius: 0;
+  flex-direction: column; align-items: flex-start; justify-content: flex-end; color: var(--navy);
+}
+.book-chapter > .chapter-header .chapter-icon .material-symbols-outlined { display: none; }
+.book-chapter > .chapter-header .chapter-icon::before {
+  content: attr(data-label); font-size: 8pt; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: var(--gold);
+}
+.book-chapter > .chapter-header .chapter-icon::after {
+  content: attr(data-num); font-size: 64pt; font-weight: 800; line-height: 0.9; letter-spacing: -2px; color: var(--navy);
+}
+.book-chapter > .chapter-header .chapter-num { display: none; }
+.book-chapter > .chapter-header .chapter-title { font-size: 24pt; line-height: 1.1; letter-spacing: -0.6px; }
+.book-chapter > .chapter-header .chapter-kicker {
+  grid-column: 2; margin: 3mm 0 0; max-width: none; text-align: left; font-size: 10.5pt; color: var(--text-2);
+}
+
+/* ---------- body ---------- */
+h3 { font-size: 12pt; margin: 18px 0 7px; }
+h3, h4 { break-after: avoid; }
+.figure, .callout, .step, .example, .ref-box, .card, table tr { break-inside: avoid; }
+.figure-body.shot img { max-height: 150mm; width: auto; max-width: 100%; margin: 0 auto; }
+.shot-pair .figure-body.shot img { max-height: 150mm; }
+.figure { margin: 12px 0 14px; }
+.break-before { break-before: auto; }
+
+.colophon { break-inside: avoid; margin-top: 12mm; }
+
+/* ---------- notes page (only when the count would otherwise be odd) ---------- */
+.notes-page { page: notes; break-before: page; }
+@page notes:left { @top-right { content: "Notes"; } }
+.notes-lines div { height: 7.6mm; border-bottom: 0.6pt solid #c9cfdd; }
