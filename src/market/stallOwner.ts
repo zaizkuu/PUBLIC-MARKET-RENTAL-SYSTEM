@@ -3,7 +3,8 @@ import type { PhotoArea } from './photoLayout';
 import { registerName } from './registerNames';
 import { TEMPORARY_CODE } from './directory';
 
-type Owned = { id: string; area: PhotoArea; number: number; status: string; tenant: string };
+/* `held`: a tenant record names this stall, so its tenant is shown whatever the stall's status says. */
+type Owned = { id: string; area: PhotoArea; number: number; status: string; tenant: string; held?: boolean };
 
 /* Who the map names on a stall: the facility it is, VACANT, or the tenant as the
    register writes them. Placeholders such as "(no name on the list)" are shown
@@ -12,7 +13,7 @@ export function ownerLabel(s: Owned): string {
   if (FACILITY_IDS.has(s.id)) return 'PNP / GUARD STATION';
   /* The masterlist's temporary vendors are named by what they sell, not by a person. */
   if (s.id.startsWith(`${TEMPORARY_CODE}-`)) return s.tenant.trim().toUpperCase() || 'TEMPORARY';
-  if (s.status === 'Available') return 'VACANT';
+  if (s.status === 'Available' && !s.held) return 'VACANT';
   const tenant = s.tenant.trim();
   if (!tenant || tenant.startsWith('(')) return (tenant || 'No name recorded').toUpperCase();
   return registerName(tenant);
