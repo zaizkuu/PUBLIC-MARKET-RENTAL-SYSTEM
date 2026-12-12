@@ -4,516 +4,7 @@
 <meta charset="UTF-8">
 <title>Tanauan Public Market Rental Monitoring System — User Manual</title>
 <link href="../public/fonts/fonts.css" rel="stylesheet">
-<style>
-/* ============================================================
-   PMRMS USER MANUAL — PRINT STYLESHEET
-   A4 portrait · continuous flow · dense typographic grid
-   ============================================================ */
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-:root {
-  --blue:        #1d4ed8;
-  --blue-light:  #3b82f6;
-  --blue-pale:   #dbeafe;
-  --blue-wash:   #eff5ff;
-  --ink:         #16307e;
-  --navy:        #243B8F;
-  --navy-mid:    #3a3aa0;
-  --violet:      #4f3fb0;
-  --gold:        #e2a63c;
-  --gold-light:  #f3c975;
-  --gold-wash:   #fdf6e7;
-
-  --text:        #14192e;
-  --text-2:      #4b5468;
-  --text-3:      #8b93a5;
-  --line:        #dfe3ec;
-  --line-soft:   #eef0f6;
-  --surface:     #ffffff;
-  --wash:        #f7f8fc;
-
-  --green:       #16a34a;  --green-bg: #dcfce7;  --green-ink: #0b5030;
-  --amber:       #d97706;  --amber-bg: #fef3c7;  --amber-ink: #8a4a04;
-  --red:         #dc2626;  --red-bg:   #fee2e2;  --red-ink:   #8f1613;
-  --slate-bg:    #eef1f6;  --slate-ink:#3f4a5f;
-
-  --r:   9px;
-  --r-s: 6px;
-}
-
-html { font-size: 10.2pt; }
-
-body {
-  font-family: 'Inter', system-ui, 'Segoe UI', sans-serif;
-  color: var(--text);
-  line-height: 1.5;
-  background: #ffffff;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: geometricPrecision;
-}
-
-.material-symbols-outlined {
-  font-family: 'Material Symbols Outlined';
-  font-weight: normal; font-style: normal;
-  font-size: 18px; line-height: 1;
-  letter-spacing: normal; text-transform: none;
-  display: inline-block; white-space: nowrap;
-  word-wrap: normal; direction: ltr;
-  font-feature-settings: 'liga';
-  -webkit-font-smoothing: antialiased;
-  vertical-align: middle;
-}
-
-@page { size: A4 portrait; }
-
-/* ===== FLOW & PAGINATION =====
-   Chapters flow continuously so that no page ends half empty. Only the
-   cover, the front matter and the contents claim a page of their own. */
-.break-before { break-before: page; }
-.break-avoid  { break-inside: avoid; }
-
-p, li { orphans: 3; widows: 3; }
-
-/* ============================================================
-   COVER
-   ============================================================ */
-.cover {
-  break-after: page;
-  height: 254mm;
-  display: flex; flex-direction: column;
-  background: linear-gradient(158deg, var(--navy) 0%, var(--navy-mid) 52%, var(--violet) 100%);
-  color: #fff;
-  position: relative; overflow: hidden;
-  padding: 18mm 14mm 12mm;
-  text-align: center;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.cover::before {
-  content: ''; position: absolute; inset: 0;
-  background: radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-.cover::after {
-  content: ''; position: absolute;
-  width: 460px; height: 460px; border-radius: 50%;
-  border: 1px solid rgba(226,166,60,0.22);
-  right: -180px; top: -140px;
-}
-.cover > * { position: relative; z-index: 1; }
-
-.cover-seal {
-  width: 100px; height: 100px; border-radius: 50%;
-  border: 3px solid var(--gold); object-fit: cover;
-  margin: 0 auto 14px;
-  box-shadow: 0 6px 26px rgba(0,0,0,0.32);
-}
-.cover-rp { font-size: 9.5pt; letter-spacing: 4px; text-transform: uppercase; color: rgba(255,255,255,0.72); }
-.cover-muni { font-size: 12pt; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #fff; margin-top: 3px; }
-.cover-rule { width: 64px; height: 3px; background: var(--gold); border-radius: 2px; margin: 15px auto; }
-.cover-title { font-size: 29pt; font-weight: 800; letter-spacing: -0.8px; line-height: 1.12; }
-.cover-sub { font-size: 12.5pt; font-weight: 500; color: var(--gold-light); margin-top: 8px; }
-.cover-badge {
-  display: inline-flex; align-items: center; gap: 8px;
-  background: var(--gold); color: var(--navy);
-  padding: 9px 26px; border-radius: 999px;
-  font-weight: 800; font-size: 12pt; letter-spacing: 1.4px; text-transform: uppercase;
-  margin-top: 20px; box-shadow: 0 6px 20px rgba(226,166,60,0.35);
-}
-
-/* cover metric strip — fills the lower third instead of leaving it blank */
-.cover-strip {
-  display: grid; grid-template-columns: repeat(4, 1fr);
-  gap: 9px; margin-top: auto; padding-top: 22px;
-}
-.cover-stat {
-  background: rgba(255,255,255,0.09);
-  border: 1px solid rgba(255,255,255,0.18);
-  border-radius: var(--r); padding: 11px 6px;
-}
-.cover-stat b { display: block; font-size: 16pt; font-weight: 800; color: var(--gold-light); font-variant-numeric: tabular-nums; }
-.cover-stat span { display: block; font-size: 7.2pt; letter-spacing: 1.1px; text-transform: uppercase; color: rgba(255,255,255,0.7); margin-top: 2px; }
-
-.cover-foot {
-  margin-top: 18px; padding-top: 12px;
-  border-top: 1px solid rgba(255,255,255,0.16);
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: 8.5pt; color: rgba(255,255,255,0.66);
-}
-
-/* ============================================================
-   FRONT MATTER
-   ============================================================ */
-.plate-title {
-  display: flex; align-items: center; gap: 11px;
-  padding-bottom: 10px; margin-bottom: 14px;
-  border-bottom: 2.5px solid var(--blue);
-}
-.plate-title .material-symbols-outlined { font-size: 25px; color: var(--blue); }
-.plate-title h2 { font-size: 17pt; font-weight: 800; color: var(--ink); letter-spacing: -0.3px; }
-
-/* ============================================================
-   TABLE OF CONTENTS — two columns to keep the page full
-   ============================================================ */
-.toc-cols { columns: 2; column-gap: 16px; }
-.toc-part {
-  break-inside: avoid; break-after: avoid;
-  font-size: 8pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.8px;
-  color: var(--navy); background: var(--gold-wash);
-  border-left: 3px solid var(--gold);
-  padding: 5px 9px; border-radius: 0 var(--r-s) var(--r-s) 0;
-  margin: 9px 0 4px;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.toc-cols .toc-part:first-child { margin-top: 0; }
-.toc-item {
-  display: flex; align-items: baseline; gap: 8px;
-  padding: 2.3px 0 2.3px 2px;
-  border-bottom: 1px dotted var(--line-soft);
-  break-inside: avoid;
-  font-size: 9pt;
-}
-.toc-num { font-weight: 700; color: var(--blue); min-width: 24px; font-variant-numeric: tabular-nums; }
-.toc-label { font-weight: 600; color: var(--text); }
-.toc-sub { padding-left: 13px; }
-.toc-sub .toc-num { color: var(--text-3); font-weight: 600; min-width: 27px; font-size: 8.3pt; }
-.toc-sub .toc-label { font-weight: 400; color: var(--text-2); font-size: 8.6pt; }
-
-/* ============================================================
-   PART DIVIDER (inline band, not a whole page)
-   ============================================================ */
-.part {
-  break-inside: avoid; break-after: avoid;
-  margin: 24px 0 14px;
-  background: linear-gradient(100deg, var(--navy) 0%, var(--navy-mid) 60%, var(--violet) 100%);
-  color: #fff; border-radius: var(--r);
-  padding: 12px 17px;
-  display: flex; align-items: center; gap: 13px;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.part-no {
-  font-size: 7.8pt; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
-  color: var(--navy); background: var(--gold);
-  padding: 4px 11px; border-radius: 999px; white-space: nowrap;
-}
-.part-name { font-size: 13pt; font-weight: 800; letter-spacing: -0.2px; }
-.part-desc { font-size: 8.4pt; color: rgba(255,255,255,0.75); margin-left: auto; text-align: right; max-width: 48%; line-height: 1.35; }
-
-/* ============================================================
-   CHAPTER HEADER
-   ============================================================ */
-.chapter-header {
-  break-inside: avoid; break-after: avoid;
-  display: flex; align-items: center; gap: 12px;
-  margin: 20px 0 11px;
-  padding: 9px 13px;
-  background: var(--blue-wash);
-  border-left: 5px solid var(--blue);
-  border-radius: 0 var(--r) var(--r) 0;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.chapter-icon {
-  display: flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
-  background: linear-gradient(135deg, var(--navy), var(--violet));
-  color: #fff;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.chapter-icon .material-symbols-outlined { font-size: 20px; }
-.chapter-num { font-size: 7.6pt; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; color: var(--blue); display: block; }
-.chapter-title { font-size: 15.5pt; font-weight: 800; color: var(--ink); display: block; line-height: 1.15; letter-spacing: -0.4px; }
-.chapter-kicker { font-size: 8.3pt; color: var(--text-2); margin-left: auto; text-align: right; max-width: 44%; line-height: 1.35; }
-
-/* ============================================================
-   HEADINGS & TEXT
-   ============================================================ */
-h3 {
-  break-after: avoid;
-  font-size: 11.4pt; font-weight: 800; color: var(--ink);
-  margin: 15px 0 6px;
-  display: flex; align-items: center; gap: 7px;
-  letter-spacing: -0.2px;
-}
-h3::before {
-  content: ''; display: inline-block; flex-shrink: 0;
-  width: 3px; height: 15px; border-radius: 2px;
-  background: linear-gradient(180deg, var(--blue), var(--blue-light));
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-h4 {
-  break-after: avoid;
-  font-size: 10.1pt; font-weight: 700; color: var(--text);
-  margin: 11px 0 4px;
-}
-h4 .material-symbols-outlined { font-size: 15px; color: var(--blue); margin-right: 3px; }
-
-p { margin-bottom: 6px; }
-p.lead { font-size: 10.3pt; color: var(--text-2); margin-bottom: 9px; }
-
-ul, ol { margin: 0 0 8px 0; padding-left: 17px; }
-li { margin-bottom: 2.2px; }
-li::marker { color: var(--blue); }
-
-strong { font-weight: 700; }
-em { color: var(--text-2); }
-
-.cols-2 { columns: 2; column-gap: 18px; }
-.cols-2 > ul, .cols-2 > ol { margin-bottom: 0; }
-.cols-2 li { break-inside: avoid; }
-
-hr { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
-
-/* ============================================================
-   TABLES
-   ============================================================ */
-table {
-  width: 100%; border-collapse: collapse;
-  margin: 8px 0 11px; font-size: 8.8pt;
-}
-thead { display: table-header-group; }
-tr { break-inside: avoid; }
-thead th {
-  background: var(--navy); color: #fff;
-  padding: 6px 9px; text-align: left;
-  font-weight: 700; font-size: 7.8pt;
-  text-transform: uppercase; letter-spacing: 0.6px;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-thead th:first-child { border-radius: var(--r-s) 0 0 0; }
-thead th:last-child  { border-radius: 0 var(--r-s) 0 0; }
-tbody td {
-  padding: 5px 9px; border-bottom: 1px solid var(--line-soft);
-  vertical-align: top; line-height: 1.4;
-}
-tbody tr:nth-child(even) { background: var(--wash); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-table.compact { font-size: 8.4pt; }
-table.compact tbody td { padding: 3.5px 8px; }
-.field-table td:first-child { font-weight: 700; white-space: nowrap; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-
-/* ============================================================
-   CALLOUTS
-   ============================================================ */
-.callout {
-  break-inside: avoid;
-  border-radius: var(--r-s);
-  padding: 8px 11px; margin: 9px 0;
-  display: flex; gap: 9px; align-items: flex-start;
-  font-size: 8.9pt; line-height: 1.44;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.callout .material-symbols-outlined { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
-.callout-note    { background: var(--blue-pale); border-left: 4px solid var(--blue);  color: var(--ink); }
-.callout-tip     { background: var(--green-bg);  border-left: 4px solid var(--green); color: var(--green-ink); }
-.callout-warning { background: var(--amber-bg);  border-left: 4px solid var(--amber); color: var(--amber-ink); }
-.callout-danger  { background: var(--red-bg);    border-left: 4px solid var(--red);   color: var(--red-ink); }
-
-/* ============================================================
-   BADGES / CHIPS / CODE
-   ============================================================ */
-.badge {
-  display: inline-flex; align-items: center;
-  padding: 1px 8px; border-radius: 999px;
-  font-size: 7.8pt; font-weight: 700; white-space: nowrap;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.badge-blue  { background: var(--blue-pale); color: var(--ink); }
-.badge-green { background: var(--green-bg);  color: var(--green-ink); }
-.badge-amber { background: var(--amber-bg);  color: var(--amber-ink); }
-.badge-red   { background: var(--red-bg);    color: var(--red-ink); }
-.badge-gray  { background: var(--slate-bg);  color: var(--slate-ink); }
-.badge-gold  { background: var(--gold-wash); color: #92400e; }
-
-code, .key {
-  background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px;
-  padding: 0.5px 5px; font-family: 'Inter', sans-serif;
-  font-size: 8.3pt; font-weight: 700; color: var(--ink);
-  white-space: nowrap;
-}
-.icon-inline { font-size: 15px; vertical-align: -3px; color: var(--blue); }
-
-/* ============================================================
-   FIGURES
-   ============================================================ */
-.figure {
-  break-inside: avoid;
-  margin: 11px 0 13px;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--surface);
-  overflow: hidden;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.figure-body { padding: 11px 13px; background: var(--wash); }
-.figure-body.plain { background: var(--surface); }
-.figure svg { display: block; width: 100%; height: auto; }
-.figure-cap {
-  font-size: 8pt; color: var(--text-2);
-  padding: 5px 13px; background: var(--surface);
-  border-top: 1px solid var(--line-soft);
-  line-height: 1.4;
-}
-.figure-cap b { color: var(--ink); font-weight: 800; }
-.figure-body.shot { padding: 0; background: var(--surface); }
-.figure-body.shot img { display: block; width: 100%; height: auto; }
-.shot-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
-.shot-pair .figure { margin-top: 0; }
-kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px solid #c9cfdd; border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; background: #fff; }
-
-/* ============================================================
-   STEP LISTS
-   ============================================================ */
-.steps { counter-reset: step; margin: 9px 0; }
-.step {
-  break-inside: avoid;
-  counter-increment: step;
-  position: relative;
-  padding: 7px 11px 7px 38px;
-  margin-bottom: 5px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--blue-light);
-  border-radius: var(--r-s);
-  font-size: 9pt; line-height: 1.44;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.step::before {
-  content: counter(step);
-  position: absolute; left: 9px; top: 7px;
-  width: 21px; height: 21px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--blue), var(--blue-light));
-  color: #fff; font-weight: 800; font-size: 8.5pt;
-  display: flex; align-items: center; justify-content: center;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.step-title { font-weight: 700; color: var(--ink); margin-bottom: 1px; }
-.step ul { margin: 3px 0 0; padding-left: 15px; }
-.step li { margin-bottom: 1.5px; }
-
-/* ============================================================
-   CARD GRIDS
-   ============================================================ */
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 9px 0; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 9px 0; }
-.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 9px 0; }
-
-.card {
-  break-inside: avoid;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--blue);
-  border-radius: var(--r-s);
-  padding: 8px 10px;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.card-title {
-  font-weight: 800; font-size: 9.3pt; color: var(--ink);
-  margin-bottom: 3px; display: flex; align-items: center; gap: 5px;
-}
-.card-title .material-symbols-outlined { font-size: 16px; color: var(--blue); }
-.card p { font-size: 8.6pt; color: var(--text-2); margin: 0; line-height: 1.4; }
-.card ul { font-size: 8.6pt; color: var(--text-2); margin: 0; padding-left: 15px; }
-.card.gold { border-top-color: var(--gold); }
-.card.gold .card-title .material-symbols-outlined { color: var(--gold); }
-.card.green { border-top-color: var(--green); }
-.card.green .card-title .material-symbols-outlined { color: var(--green); }
-.card.red   { border-top-color: var(--red); }
-.card.red .card-title .material-symbols-outlined { color: var(--red); }
-
-/* stat tiles */
-.stat-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin: 9px 0; }
-.stat-row.four { grid-template-columns: repeat(4, 1fr); }
-.stat-row.six  { grid-template-columns: repeat(6, 1fr); }
-.stat {
-  break-inside: avoid; text-align: center;
-  background: var(--surface); border: 1px solid var(--line);
-  border-top: 3px solid var(--blue); border-radius: var(--r-s);
-  padding: 7px 5px;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.stat b { display: block; font-size: 13.5pt; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.1; }
-.stat span { display: block; font-size: 7.1pt; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.4px; margin-top: 2px; }
-
-/* reference box */
-.ref-box {
-  break-inside: avoid;
-  background: var(--wash);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  padding: 9px 12px; margin: 9px 0;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.ref-box-title {
-  font-weight: 800; font-size: 9.1pt; color: var(--ink);
-  margin-bottom: 5px; display: flex; align-items: center; gap: 6px;
-  text-transform: uppercase; letter-spacing: 0.8px;
-}
-.ref-box ul, .ref-box ol { margin-bottom: 0; font-size: 9pt; }
-.ref-box p:last-child { margin-bottom: 0; }
-.ref-box.gold { background: var(--gold-wash); border-color: #f0dcae; }
-
-/* worked example */
-.example {
-  break-inside: avoid;
-  border: 1px solid var(--line); border-radius: var(--r);
-  margin: 9px 0; overflow: hidden;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.example-head {
-  background: var(--ink); color: #fff;
-  padding: 5px 12px; font-size: 8.1pt; font-weight: 800;
-  text-transform: uppercase; letter-spacing: 1.2px;
-  display: flex; align-items: center; gap: 6px;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.example-body { padding: 8px 12px; background: var(--surface); font-size: 8.8pt; }
-.calc-line { display: flex; justify-content: space-between; gap: 10px; padding: 2.6px 0; border-bottom: 1px dotted var(--line-soft); }
-.calc-line:last-child { border-bottom: none; }
-.calc-line span { color: var(--text-2); }
-.calc-line b { font-variant-numeric: tabular-nums; color: var(--text); }
-.calc-line.total { border-top: 2px solid var(--ink); border-bottom: none; margin-top: 4px; padding-top: 5px; }
-.calc-line.total span { color: var(--ink); font-weight: 700; }
-.calc-line.total b { color: var(--ink); font-size: 10.4pt; font-weight: 800; }
-
-/* workflow chips */
-.workflow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin: 8px 0; break-inside: avoid; }
-.workflow-step {
-  background: var(--blue-pale); border: 1px solid rgba(37,99,235,0.25);
-  border-radius: var(--r-s); padding: 4px 11px;
-  font-size: 8.4pt; font-weight: 700; color: var(--ink);
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.workflow-arrow { color: var(--blue); font-size: 15px; }
-
-/* checklist chips */
-.chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
-.chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  border: 1px solid var(--line); border-radius: 999px;
-  padding: 2.5px 11px 2.5px 8px; font-size: 8.4pt; font-weight: 600;
-  background: var(--surface); color: var(--text);
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-.chip .material-symbols-outlined { font-size: 15px; color: var(--green); }
-
-/* key–value definition strip */
-.kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 16px; margin: 7px 0; font-size: 8.8pt; }
-.kv div { display: flex; gap: 8px; padding: 3.2px 0; border-bottom: 1px dotted var(--line-soft); }
-.kv b { color: var(--ink); min-width: 94px; font-weight: 700; }
-
-/* sign-off block */
-.signoff { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 16px; }
-.sign-line { border-top: 1.5px solid var(--text); padding-top: 4px; font-size: 8.3pt; color: var(--text-2); }
-.sign-line b { display: block; color: var(--text); font-size: 9.1pt; }
-
-/* colophon */
-.colophon {
-  text-align: center; margin-top: 16px; padding: 20px;
-  background: linear-gradient(158deg, var(--navy) 0%, var(--navy-mid) 55%, var(--violet) 100%);
-  border-radius: var(--r); color: #fff; break-inside: avoid;
-  -webkit-print-color-adjust: exact; print-color-adjust: exact;
-}
-</style>
+<link href="manual-base.css" rel="stylesheet">
 </head>
 <body>
 <!-- ============================================================
@@ -564,10 +55,10 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <div class="card gold">
     <div class="card-title"><span class="material-symbols-outlined">route</span> How to find what you need</div>
     <ul>
-      <li><strong>New to the system?</strong> Read Part I in full (Chapters 1–2).</li>
-      <li><strong>Daily counter work?</strong> Chapters 5 and 7 cover rent and billing.</li>
+      <li><strong>New to the system?</strong> Start with <em>Start Here</em>: Guide 1, then the step-by-step tasks in Guide 2.</li>
+      <li><strong>Daily counter work?</strong> Guide 2 has each job on its own page; Chapters 5 and 7 have the full detail.</li>
       <li><strong>Need a rule or figure?</strong> Go straight to Appendix A.</li>
-      <li><strong>Something is wrong?</strong> Appendix B lists fixes by symptom.</li>
+      <li><strong>Something is wrong?</strong> Appendix B, Troubleshooting, lists fixes by what you see.</li>
     </ul>
   </div>
 </div>
@@ -597,6 +88,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <tr><td><strong>1.0</strong></td><td>August 2026</td><td>System Development Team</td><td>First controlled release. Covers all fifteen modules, the four appendices and the seeded 2026 stall register.</td></tr>
     <tr><td><strong>1.1</strong></td><td>November 2026</td><td>System Development Team</td><td>Adds signing in (§1.8 – §1.10, §14.3), the Market Floor Plan (Chapter 11, replacing the retired Market Assistant) and the 2nd floor (§4.7). Rewrites Violations (Chapter 8) for the Section 22/23 list, offence counting and reprimands. Updates the stall register to the October 2026 Market Stall Directory.</td></tr>
     <tr><td><strong>2.0</strong></td><td>December 2026</td><td>System Development Team</td><td>Bound edition for system version 0.4.0. Brings the ground floor up to the masterlist of 11 November 2026 (rows 1–211; KS #179 is &ldquo;no stall&rdquo;, so 210 stalls in sections KS, DS, FV, MS, FS and TS). With the 53 stalls of the 2nd floor (PS), the register holds 263 stalls. Adds LCA and BP ticks (§4.5, §5.2), Section Rents and individual stall rates (§4.8), the simplified Add New Stall form (§4.4), tiered water billing with editable rates (§7.1) and the bond-paper choice on receipts (§7.5). Screenshots retaken; laid out for book binding.</td></tr>
+    <tr><td><strong>3.0</strong></td><td>December 2026</td><td>System Development Team</td><td>Made easier to use: new <em>Start Here</em> part with a first-day guide and 18 step-by-step everyday tasks, an &ldquo;at a glance&rdquo; box opening each module chapter, a rewritten Troubleshooting appendix (Appendix B), larger type, and the new 2D floor plan in Chapter 11. A separate Installation Manual (PMRMS-IM-001) covers installing, updating and moving the system.</td></tr>
   </tbody>
 </table>
 
@@ -722,6 +214,416 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <div><b>Back up the database</b> Support → Download Full Backup — §15.1</div>
   </div>
 </div>
+<!-- ============================================================
+     START HERE — added in version 3.0 to make the manual easier to use
+     ============================================================ -->
+<div class="part">
+  <span class="part-no">Start Here</span>
+  <span class="part-name">Quick Start &amp; Everyday Tasks</span>
+  <span class="part-desc">Read this first. It shows you the screen, then walks through the jobs you will do every day, one step at a time.</span>
+</div>
+
+<!-- ============================ GUIDE 1 ============================ -->
+<div class="chapter-header">
+  <div class="chapter-icon"><span class="material-symbols-outlined">rocket_launch</span></div>
+  <div>
+    <span class="chapter-num">Guide 1</span>
+    <span class="chapter-title">Your First Day with the System</span>
+  </div>
+  <div class="chapter-kicker">Fifteen minutes to feel at home: what the system does, what is on the screen, and the few rules that keep the records safe.</div>
+</div>
+
+<p class="lead">You do not need to read this whole book before you start. Read this guide, keep the book beside the computer, and look up a task in <strong>Guide 2</strong> the first few times you do it. The later chapters explain every screen in full when you want the detail.</p>
+
+<h3>Q1 What the system does for you</h3>
+<p>The system is the Market Office&rsquo;s record book, kept on the computer instead of on paper. It remembers every stall, who rents it, what they pay, the electricity and water they use, and anything they have been cited for. It then adds everything up for you.</p>
+<div class="grid-3">
+  <div class="card"><div class="card-title"><span class="material-symbols-outlined">storefront</span> Stalls &amp; tenants</div><p>Who holds which stall, their contact details, whether their lease (LCA) and business permit (BP) are on file.</p></div>
+  <div class="card gold"><div class="card-title"><span class="material-symbols-outlined">payments</span> Rent</div><p>Tick a box when a tenant pays. The system works out the 20% early-payment discount and who is overdue.</p></div>
+  <div class="card"><div class="card-title"><span class="material-symbols-outlined">bolt</span> Utility bills</div><p>Type two meter readings and it computes the electricity or water bill and prints the receipt.</p></div>
+  <div class="card"><div class="card-title"><span class="material-symbols-outlined">gavel</span> Violations</div><p>Record a citation; the system counts 1st, 2nd and 3rd offences for you.</p></div>
+  <div class="card"><div class="card-title"><span class="material-symbols-outlined">analytics</span> Reports</div><p>Occupancy, collections and arrears are always up to date, ready to print for the Mayor or the Market Board.</p></div>
+  <div class="card green"><div class="card-title"><span class="material-symbols-outlined">wifi_off</span> No internet needed</div><p>Everything stays on this computer. It works during a brownout on a laptop battery.</p></div>
+</div>
+
+<h3>Q2 The screen at a glance</h3>
+<p>Every page looks the same around the edges. Once you know these seven places you can find anything.</p>
+<div class="figure">
+  <div class="figure-body shot"><img src="manual-images/screen-tour.jpg" alt="The Dashboard with numbered markers"/></div>
+  <div class="figure-cap"><b>Figure Q.1 — The screen at a glance.</b> The numbers match the list below.</div>
+</div>
+<table class="compact tour">
+  <tbody>
+    <tr><td class="tour-n"><b>1</b></td><td><strong>The menu (sidebar).</strong> Click a name to open that part of the system: Dashboard, Stall Management, Tenant Records, Applicants, Utility Billing, Violations, Analytics, Logbook and Officers. The one you are in is highlighted in gold.</td></tr>
+    <tr><td class="tour-n"><b>2</b></td><td><strong>Search.</strong> Type part of a name, a stall number such as <code>KS-2</code> or just <code>2</code>, a bill number or an applicant. Results from every part of the system appear as you type.</td></tr>
+    <tr><td class="tour-n"><b>3</b></td><td><strong>Notifications (the bell).</strong> A red dot means something needs attention: overdue rent, unpaid bills, applicants waiting. Click it to see the list.</td></tr>
+    <tr><td class="tour-n"><b>4</b></td><td><strong>Your account (your initials).</strong> Lock the screen when you leave the desk, change your password, or log out at the end of the day.</td></tr>
+    <tr><td class="tour-n"><b>5</b></td><td><strong>The work area.</strong> This changes with the page. On the Dashboard it shows the market floor plan; scroll down for the totals.</td></tr>
+    <tr><td class="tour-n"><b>6</b></td><td><strong>Details panel.</strong> Click a stall on the plan and its tenant, section and status show here.</td></tr>
+    <tr><td class="tour-n"><b>7</b></td><td><strong>Settings, Support and Log Out.</strong> Support is where you make a backup (Task T17) and find the developers&rsquo; contact details.</td></tr>
+  </tbody>
+</table>
+
+<h3>Q3 Buttons and signs you will see everywhere</h3>
+<div class="grid-2">
+<table class="compact" style="margin:0">
+  <thead><tr><th style="width:22%">Icon</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><span class="material-symbols-outlined icon-inline">visibility</span> eye</td><td>Opens the full record so you can read or print it.</td></tr>
+    <tr><td><span class="material-symbols-outlined icon-inline">edit</span> pencil</td><td>Changes the record. Inside the form, a field left blank keeps what is already saved.</td></tr>
+    <tr><td><span class="material-symbols-outlined icon-inline">print</span> printer</td><td>Opens a print preview first. Nothing prints until you click <code>Print</code>.</td></tr>
+    <tr><td><span class="material-symbols-outlined icon-inline">task_alt</span> tick circle</td><td>Marks a bill paid (or unpaid again).</td></tr>
+    <tr><td><span class="material-symbols-outlined icon-inline" style="color:#dc2626">delete</span> bin</td><td>Deletes. The system always asks first.</td></tr>
+    <tr><td><span class="material-symbols-outlined icon-inline">tune</span> Clear Filters</td><td>Shows everything again when a list looks short.</td></tr>
+  </tbody>
+</table>
+<table class="compact" style="margin:0">
+  <thead><tr><th style="width:38%">Coloured label</th><th>Means</th></tr></thead>
+  <tbody>
+    <tr><td><span class="badge badge-green">Paid</span> <span class="badge badge-green">Available</span></td><td>Done, or free to rent.</td></tr>
+    <tr><td><span class="badge badge-blue">Occupied</span> <span class="badge badge-blue">Active</span></td><td>In use, normal.</td></tr>
+    <tr><td><span class="badge badge-amber">Unpaid</span> <span class="badge badge-amber">Temporarily Closed</span></td><td>Waiting, check soon.</td></tr>
+    <tr><td><span class="badge badge-red">Overdue</span> <span class="badge badge-red">No BP</span></td><td>Late or missing: needs action.</td></tr>
+    <tr><td><span class="badge badge-gray">Not Recorded</span></td><td>Nobody has checked yet.</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="callout callout-tip"><span class="material-symbols-outlined">lightbulb</span><div><strong>You cannot break it by looking.</strong> Opening pages, searching and opening print previews never changes a record. Changes happen only when you click a button such as <code>Save</code>, <code>Add Tenant</code> or <code>Save to Records</code>, or tick a rent box. Every change is written in the Logbook with the time and your name.</div></div>
+
+<h3>Q4 A normal day at the Market Office</h3>
+<div class="workflow">
+  <span class="workflow-step">Sign in</span><span class="material-symbols-outlined workflow-arrow">arrow_forward</span>
+  <span class="workflow-step">Check the bell</span><span class="material-symbols-outlined workflow-arrow">arrow_forward</span>
+  <span class="workflow-step">Collect rent</span><span class="material-symbols-outlined workflow-arrow">arrow_forward</span>
+  <span class="workflow-step">Issue &amp; print bills</span><span class="material-symbols-outlined workflow-arrow">arrow_forward</span>
+  <span class="workflow-step">Record citations</span><span class="material-symbols-outlined workflow-arrow">arrow_forward</span>
+  <span class="workflow-step">Lock or log out</span>
+</div>
+<table class="compact">
+  <thead><tr><th style="width:24%">When</th><th>What to do</th><th style="width:16%">See</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Morning</strong></td><td>Sign in. Click the bell to see who is overdue and which bills are unpaid.</td><td>T1, Chapter 2</td></tr>
+    <tr><td><strong>When a tenant pays rent</strong></td><td>Tenant Records → check the <strong>Rent month</strong> → tick their box.</td><td>T3</td></tr>
+    <tr><td><strong>Meter reading days</strong></td><td>Utility Billing → enter each stall&rsquo;s reading → Save → print receipts four to a sheet.</td><td>T9 – T11</td></tr>
+    <tr><td><strong>After an inspection</strong></td><td>Violations → Record Violation. Update <strong>Last Inspection</strong> on the stall.</td><td>T13</td></tr>
+    <tr><td><strong>Leaving the desk</strong></td><td>Click your initials → <code>Lock Screen</code>.</td><td>T1</td></tr>
+    <tr><td><strong>Every Friday</strong></td><td>Support → <code>Download Full Backup</code>, and copy the file to a USB drive.</td><td>T17</td></tr>
+    <tr><td><strong>Month end</strong></td><td>After the last collection, back up, then open Analytics and print the report.</td><td>T16, T17</td></tr>
+  </tbody>
+</table>
+
+<h3>Q5 Five rules that keep the records safe</h3>
+<div class="rules">
+  <div class="rule"><b>1</b><div><strong>Back up every Friday.</strong> The records live only on this computer. If it breaks or is stolen, a backup on a USB drive is the only way to get them back.</div></div>
+  <div class="rule"><b>2</b><div><strong>Look at the Rent month before you tick.</strong> A tick is recorded against whatever month the picker shows.</div></div>
+  <div class="rule"><b>3</b><div><strong>Lock the screen when you step away.</strong> Anyone at the keyboard can change records in your name.</div></div>
+  <div class="rule"><b>4</b><div><strong>Keep the recovery code safe.</strong> It was shown once when the password was first set. It is the only way back in if the password is forgotten.</div></div>
+  <div class="rule"><b>5</b><div><strong>Never use <em>Reset to Defaults</em> or <em>Upload Backup</em> without a fresh backup first.</strong> Both replace every record.</div></div>
+</div>
+
+<h3>Q6 How to use this manual</h3>
+<div class="grid-2">
+  <div class="ref-box" style="margin:0">
+    <div class="ref-box-title"><span class="material-symbols-outlined">route</span> Where to look</div>
+    <ul>
+      <li><strong>&ldquo;How do I&hellip;?&rdquo;</strong> Guide 2, the task list on the next page.</li>
+      <li><strong>&ldquo;What does this screen do?&rdquo;</strong> Chapters 1 – 15, one per part of the system.</li>
+      <li><strong>&ldquo;Something is wrong.&rdquo;</strong> Appendix B, Troubleshooting.</li>
+      <li><strong>&ldquo;What is the rule or rate?&rdquo;</strong> Appendix A.</li>
+      <li><strong>&ldquo;What does this word mean?&rdquo;</strong> Appendix C.3.</li>
+    </ul>
+  </div>
+  <div class="ref-box gold" style="margin:0">
+    <div class="ref-box-title"><span class="material-symbols-outlined">format_shapes</span> How things are written</div>
+    <ul>
+      <li><code>Save to Records</code> — a button or menu item you click.</li>
+      <li><strong>Monthly Rent</strong> — a box you type into, or a word explained in Appendix C.</li>
+      <li><strong>Menu → Page</strong> — click the first, then the second.</li>
+      <li><strong>§5.3</strong> — section 3 of Chapter 5, for the full detail.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================ GUIDE 2 ============================ -->
+<div class="chapter-header">
+  <div class="chapter-icon"><span class="material-symbols-outlined">checklist</span></div>
+  <div>
+    <span class="chapter-num">Guide 2</span>
+    <span class="chapter-title">Everyday Tasks, Step by Step</span>
+  </div>
+  <div class="chapter-kicker">Eighteen jobs, each on its own: when to do it, the clicks in order, and how you know it worked.</div>
+</div>
+
+<div class="task-index">
+  <div class="ti-group"><b>People &amp; stalls</b>
+    <span>T1 Sign in and lock the screen</span><span>T2 Find a tenant, stall or bill</span><span>T5 Add a new tenant</span><span>T6 Move a tenant out</span><span>T7 Add a new stall</span><span>T15 Approve an applicant</span></div>
+  <div class="ti-group"><b>Money</b>
+    <span>T3 Collect a month&rsquo;s rent</span><span>T4 Undo a rent payment</span><span>T8 Change the rent</span><span>T9 Electricity bill</span><span>T10 Water bill</span><span>T11 Print receipts</span><span>T12 Mark a bill paid</span></div>
+  <div class="ti-group"><b>Records &amp; safety</b>
+    <span>T13 Record a violation</span><span>T14 Verification slip</span><span>T16 Print a list or report</span><span>T17 Back up the records</span><span>T18 Restore a backup</span></div>
+</div>
+
+<div class="task">
+  <h3>T1 Sign in and lock the screen</h3>
+  <p class="task-when"><b>When:</b> every time the system starts, and whenever you leave the desk.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Open the system</div>Double-click <strong>Tanauan Public Market System</strong> on the desktop. The sign-in page opens.</div>
+    <div class="step"><div class="step-title">Type the password</div>Type it in the <strong>Password</strong> box and press <kbd>Enter</kbd>. Click the <span class="material-symbols-outlined icon-inline">visibility</span> eye to see what you typed.</div>
+    <div class="step"><div class="step-title">Lock when you step away</div>Click your initials at the top right → <code>Lock Screen</code>. To come back, type the password and click <code>Unlock</code>. Anything half-typed is still there.</div>
+    <div class="step"><div class="step-title">Log out at the end of the day</div>Click your initials → <code>Log Out</code> → confirm. Everything is already saved.</div>
+  </div>
+  <div class="task-done"><span class="material-symbols-outlined">check_circle</span><div><b>Done when</b> you see the Dashboard with the market floor plan.</div></div>
+  <p class="task-more">First time ever? The system asks you to create a password and shows a recovery code to write down: see §1.8. Locked out after wrong passwords: see Appendix B.</p>
+</div>
+
+<div class="task">
+  <h3>T2 Find a tenant, stall or bill</h3>
+  <p class="task-when"><b>When:</b> someone asks at the counter, or you need a record fast.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Click the search box at the top</div>It is on every page.</div>
+    <div class="step"><div class="step-title">Type a few letters or the number</div>A surname (<code>redona</code>), a stall (<code>KS-2</code>, <code>ks2</code> or just <code>2</code>), a bill (<code>UTL-002</code>) or a stallkeeper&rsquo;s name. Capitals do not matter.</div>
+    <div class="step"><div class="step-title">Click the result</div>The system opens the right page and the record.</div>
+  </div>
+  <div class="callout callout-tip"><span class="material-symbols-outlined">map</span><div><strong>Where is the stall?</strong> On the Dashboard, type the name in <strong>Find a stall or tenant</strong> above the floor plan and press <kbd>Enter</kbd>. The plan moves to the stall and outlines it (§11.2).</div></div>
+</div>
+
+<div class="task">
+  <h3>T3 Collect a month&rsquo;s rent</h3>
+  <p class="task-when"><b>When:</b> a tenant pays their monthly rent at the counter.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Open Tenant Records</div>Click <strong>Tenant Records</strong> in the menu.</div>
+    <div class="step"><div class="step-title">Check the Rent month</div>The <strong>Rent month</strong> box above the list must show the month the tenant is paying for. Change it if they are paying a past or future month.</div>
+    <div class="step"><div class="step-title">Find the tenant</div>Type their name or stall in the search box, or pick their section.</div>
+    <div class="step"><div class="step-title">Tick the box in the Rent column</div>The label changes to <span class="badge badge-green">Paid</span>. If they paid on or before their due day (normally the 5th), the system takes off 20% by itself and shows how much was saved.</div>
+  </div>
+  <div class="figure">
+    <div class="figure-body shot"><img src="manual-images/rent-paid.jpg" alt="Tenant Records with one tenant marked Paid"/></div>
+    <div class="figure-cap"><b>Figure T.1 — Rent recorded.</b> REDONA, NARCISA (KS-2) is ticked and shows <em>Paid</em> for December 2026; the others are still overdue.</div>
+  </div>
+  <div class="task-done"><span class="material-symbols-outlined">check_circle</span><div><b>Done when</b> the row shows <span class="badge badge-green">Paid</span>. To give a printed record, open the tenant with the <span class="material-symbols-outlined icon-inline">visibility</span> eye and print the sheet.</div></div>
+  <p class="task-more">How the discount is worked out: §5.4.</p>
+</div>
+
+<div class="task">
+  <h3>T4 Undo a rent payment recorded by mistake</h3>
+  <p class="task-when"><b>When:</b> you ticked the wrong tenant or the wrong month.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Set the Rent month to the month you ticked</div>So the wrong tick is showing.</div>
+    <div class="step"><div class="step-title">Untick the box</div>The payment is removed and the row goes back to <span class="badge badge-amber">Unpaid</span> or <span class="badge badge-red">Overdue</span>.</div>
+    <div class="step"><div class="step-title">Record it correctly</div>Change the Rent month or find the right tenant, and tick again.</div>
+  </div>
+  <div class="callout callout-note"><span class="material-symbols-outlined">info</span><div>Both the tick and the untick stay in the Logbook, so the correction can always be explained.</div></div>
+</div>
+
+<div class="task">
+  <h3>T5 Add a new tenant to a vacant stall</h3>
+  <p class="task-when"><b>When:</b> a stall is rented to someone who is not yet in the system. (If they applied through the Applicants page, use T15 instead.)</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Tenant Records → <code>+ New Tenant</code></div></div>
+    <div class="step"><div class="step-title">Type the name, surname first</div>For example <em>Redona, Narcisa</em>. Add the mobile number and barangay if you have them.</div>
+    <div class="step"><div class="step-title">Choose the stall</div>Type the stall number in <strong>Stall ID</strong>. Only vacant stalls are offered. The section and the monthly rent fill in by themselves.</div>
+    <div class="step"><div class="step-title">Tick LCA and BP if the papers are on file</div><strong>LCA</strong> = Lease of Contract Agreement signed. <strong>BP</strong> = business permit.</div>
+    <div class="step"><div class="step-title">Add meters and stallkeepers (optional)</div>Electricity and water meter numbers save time when billing. <code>+ Add Stallkeeper</code> for the people who mind the stall.</div>
+    <div class="step"><div class="step-title">Click <code>Add Tenant</code></div></div>
+  </div>
+  <div class="task-done"><span class="material-symbols-outlined">check_circle</span><div><b>Done when</b> the tenant appears in the list and the stall shows <span class="badge badge-blue">Occupied</span> in Stall Management and on the floor plan.</div></div>
+  <div class="callout callout-warning"><span class="material-symbols-outlined">warning</span><div><strong>Check the Monthly Rent.</strong> It comes from the stall. Type a different amount only if this stall really pays a different rate: it then becomes that stall&rsquo;s own rate (§4.8).</div></div>
+</div>
+
+<div class="task">
+  <h3>T6 Move a tenant out (release the stall)</h3>
+  <p class="task-when"><b>When:</b> a tenancy has really ended and the stall should be offered to someone else.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Stall Management → find the stall → <span class="material-symbols-outlined icon-inline">visibility</span> eye → <code>Edit Details</code></div></div>
+    <div class="step"><div class="step-title">Set Status to <em>Available</em></div>The system asks you to confirm, because this ends the tenancy.</div>
+    <div class="step"><div class="step-title">Confirm and <code>Save Changes</code></div>The tenant is taken off the stall, the LCA tick is cleared, and the stall is vacant again.</div>
+  </div>
+  <div class="callout callout-tip"><span class="material-symbols-outlined">lightbulb</span><div><strong>Only closed for a while?</strong> Choose <em>Temporarily Closed</em> instead. The tenant keeps the stall and their records (§4.2).</div></div>
+</div>
+
+<div class="task">
+  <h3>T7 Add a new stall</h3>
+  <p class="task-when"><b>When:</b> a new stall is built or marked out.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Stall Management → <code>+ New Stall</code></div></div>
+    <div class="step"><div class="step-title">Choose the Section</div>For example <em>Kakanin (KS)</em>.</div>
+    <div class="step"><div class="step-title">Type the stall number, or leave it blank</div>Blank takes the next free number. The section&rsquo;s letters are added for you.</div>
+    <div class="step"><div class="step-title">Click <code>Add Stall</code></div>It is added as vacant. Put a tenant in it with T5.</div>
+  </div>
+</div>
+
+<div class="task">
+  <h3>T8 Change the rent of a section or a stall</h3>
+  <p class="task-when"><b>When:</b> the office sets a new rate, for example the 2nd-floor rent.</p>
+  <div class="grid-2" style="align-items:start">
+    <div>
+      <h4>A whole section</h4>
+      <div class="steps" style="margin-top:0">
+        <div class="step"><div class="step-title">Stall Management → <code>Section Rents</code></div></div>
+        <div class="step"><div class="step-title">Type the new amount</div>Only in the row of the section that changes.</div>
+        <div class="step"><div class="step-title"><code>Save Section Rents</code></div>All its stalls and tenants follow, except stalls with their own rate.</div>
+      </div>
+    </div>
+    <div>
+      <h4>One stall only</h4>
+      <div class="steps" style="margin-top:0">
+        <div class="step"><div class="step-title">Open the stall → <code>Edit Details</code></div></div>
+        <div class="step"><div class="step-title">Monthly Rent → <em>Individual rate</em></div>Type the amount in <strong>Individual Rate (&#8369;)</strong>.</div>
+        <div class="step"><div class="step-title"><code>Save Changes</code></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="callout callout-note"><span class="material-symbols-outlined">info</span><div>Rent already collected keeps the old amount. Only payments from now on use the new rate.</div></div>
+</div>
+
+<div class="task">
+  <h3>T9 Issue an electricity bill</h3>
+  <p class="task-when"><b>When:</b> after reading the stall&rsquo;s electric meter.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Utility Billing → <code>Electricity</code></div>The orange button at the top right of the calculator.</div>
+    <div class="step"><div class="step-title">Choose the stall</div>Type the stall number or tenant in <strong>Stall Number</strong> and pick it from the list. The tenant, meter number and last reading fill in.</div>
+    <div class="step"><div class="step-title">Check the period</div>Click <code>Cover all of [month]</code> for a whole month. The due date is set 15 days after.</div>
+    <div class="step"><div class="step-title">Type the Current Reading</div>The bill on the right updates as you type: consumption × &#8369;11.50 per kWh.</div>
+    <div class="step"><div class="step-title">Click <code>Save to Records</code></div>Or <code>Print Receipt</code> to print it straight away.</div>
+  </div>
+  <div class="task-done"><span class="material-symbols-outlined">check_circle</span><div><b>Done when</b> a message says <em>&ldquo;Electricity bill UTL-… saved&rdquo;</em> and the bill is at the top of <strong>Billing Records</strong>.</div></div>
+  <p class="task-more">Picture of the calculator: Figure 7.2. A warning about a duplicate bill means that stall was already billed for that month: see Appendix B.</p>
+</div>
+
+<div class="task">
+  <h3>T10 Issue a water bill</h3>
+  <p class="task-when"><b>When:</b> after reading the stall&rsquo;s water meter.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Utility Billing → <code>Water</code></div>The button turns blue.</div>
+    <div class="step"><div class="step-title">Choose the stall, check the period, type the Current Reading</div>Exactly as in T9.</div>
+    <div class="step"><div class="step-title">Read the bill on the right</div>The system uses the office&rsquo;s tiered water rates: a &#8369;498.96 minimum for up to 10 cu.m, then a higher rate for each cu.m above. If the meter did not move, the bill is &#8369;0.00.</div>
+    <div class="step"><div class="step-title">Click <code>Save to Records</code></div></div>
+  </div>
+  <div class="example">
+    <div class="example-head"><span class="material-symbols-outlined" style="font-size:15px">water_drop</span> Example: 14 cu.m used</div>
+    <div class="example-body">
+      <div class="calc-line"><span>First 10 cu.m (minimum)</span><b>&#8369;498.96</b></div>
+      <div class="calc-line"><span>4 more cu.m × &#8369;54.93</span><b>&#8369;219.72</b></div>
+      <div class="calc-line total"><span>Bill</span><b>&#8369;718.68</b></div>
+    </div>
+  </div>
+</div>
+
+<div class="task">
+  <h3>T11 Print receipts, one or many</h3>
+  <p class="task-when"><b>When:</b> bills are ready to hand to tenants.</p>
+  <div class="grid-2" style="align-items:start">
+    <div>
+      <h4>One receipt</h4>
+      <div class="steps" style="margin-top:0">
+        <div class="step"><div class="step-title">Billing Records → <span class="material-symbols-outlined icon-inline">print</span> on the bill&rsquo;s row</div></div>
+        <div class="step"><div class="step-title">Choose the paper in the printer</div><em>A4</em>, <em>Short bond</em> or <em>Long bond</em>.</div>
+        <div class="step"><div class="step-title">Check <strong>Printed By</strong> and <strong>Copies</strong></div>2 copies = tenant&rsquo;s and office copy.</div>
+        <div class="step"><div class="step-title">Click <code>Print</code></div>In the printer window choose the same paper size.</div>
+      </div>
+    </div>
+    <div>
+      <h4>Many receipts, four to a sheet</h4>
+      <div class="steps" style="margin-top:0">
+        <div class="step"><div class="step-title">Tick the bills in Billing Records</div>The box in the header ticks every bill shown.</div>
+        <div class="step"><div class="step-title">Click <code>Print … Receipts</code></div>On the bar that appears at the bottom.</div>
+        <div class="step"><div class="step-title">Choose the paper and print</div>Cut along the dotted lines.</div>
+      </div>
+    </div>
+  </div>
+  <p class="task-more">Picture of the print preview: Figure 7.6. Lines cut off or the colours missing: see Appendix B.</p>
+</div>
+
+<div class="task">
+  <h3>T12 Mark a bill as paid</h3>
+  <p class="task-when"><b>When:</b> a tenant pays an electricity or water bill.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Utility Billing → Billing Records → find the bill</div>Search by stall, tenant or bill number.</div>
+    <div class="step"><div class="step-title">Click <span class="material-symbols-outlined icon-inline">task_alt</span> on its row</div>The status changes to <span class="badge badge-green">Paid</span>. Click it again to undo.</div>
+  </div>
+</div>
+
+<div class="task">
+  <h3>T13 Record a violation</h3>
+  <p class="task-when"><b>When:</b> a tenant or vendor is cited during an inspection.</p>
+  <div class="grid-2" style="align-items:start">
+    <div class="steps" style="margin-top:0">
+      <div class="step"><div class="step-title">Violations → <code>Record Violation</code></div></div>
+      <div class="step"><div class="step-title">Choose who was cited</div>Pick a tenant, or type the name of someone who is not a tenant.</div>
+      <div class="step"><div class="step-title">Choose the violation</div>The list follows Sections 22 and 23 of the market code. The offence number (1st, 2nd, 3rd) is counted for you.</div>
+      <div class="step"><div class="step-title">Add notes and click <code>Record Violation</code></div>Say what was seen and what was done.</div>
+    </div>
+    <div class="figure" style="margin:0">
+      <div class="figure-body shot"><img src="manual-images/violations-record-form.jpg" alt="Record a Violation form"/></div>
+      <div class="figure-cap"><b>Figure T.2 — Record a Violation.</b></div>
+    </div>
+  </div>
+  <p class="task-more">When the offender has been reprimanded, edit the citation and set its status (§8.4).</p>
+</div>
+
+<div class="task">
+  <h3>T14 Issue a stall / space verification slip</h3>
+  <p class="task-when"><b>When:</b> a stallholder needs proof of good standing for the Business Permit &amp; Licensing Office.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Stall Management → <span class="material-symbols-outlined icon-inline">fact_check</span> on the tenant&rsquo;s stall</div>Or <code>Stall / Space Verification</code> at the top.</div>
+    <div class="step"><div class="step-title">Choose the Purpose</div><em>Renewal</em> for an existing lessee, <em>Issuance</em> for a new one.</div>
+    <div class="step"><div class="step-title">Tick the requirements they showed</div>For example the latest business permit and the receipt for last month&rsquo;s rent.</div>
+    <div class="step"><div class="step-title">Choose the paper and click <code>Print Sheet</code></div>The slip gets its own control number and is valid for 7 days.</div>
+  </div>
+  <p class="task-more">Picture: Figure 13.2. Full rules: Chapter 13.</p>
+</div>
+
+<div class="task">
+  <h3>T15 Approve an applicant and give them a stall</h3>
+  <p class="task-when"><b>When:</b> an applicant has handed in their documents and the office approves.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Applicants → click the applicant</div></div>
+    <div class="step"><div class="step-title">Tick each document they handed in</div></div>
+    <div class="step"><div class="step-title">Click <code>Approve</code></div>The Assign Stall form opens by itself.</div>
+    <div class="step"><div class="step-title">Pick a vacant stall and check the rent</div></div>
+    <div class="step"><div class="step-title">Click <code>Assign &amp; Create Tenant</code></div>The applicant becomes a tenant and the stall is occupied. No stall free yet? Click <code>Skip for now</code>.</div>
+  </div>
+</div>
+
+<div class="task">
+  <h3>T16 Print a list or the operations report</h3>
+  <p class="task-when"><b>When:</b> you need a paper copy of a register, or the monthly report.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">For a list</div>Open Stall Management, Tenant Records, Utility Billing or Violations, set the filters to what you want (for example one section), and click <code>Print List</code>.</div>
+    <div class="step"><div class="step-title">For the report</div>Click <strong>Analytics</strong>. The report is always up to date. Print it with <kbd>Ctrl</kbd> + <kbd>P</kbd>, or click <code>Export as PDF</code>.</div>
+  </div>
+  <div class="callout callout-note"><span class="material-symbols-outlined">info</span><div>The report changes as records change. Print it on the day it is needed, after the last collection of the month.</div></div>
+</div>
+
+<div class="task">
+  <h3>T17 Back up the records</h3>
+  <p class="task-when"><b>When:</b> every Friday, at month end, and always before a restore or reset.</p>
+  <div class="grid-2" style="align-items:start">
+    <div class="steps" style="margin-top:0">
+      <div class="step"><div class="step-title">Click <strong>Support</strong></div>At the bottom of the menu.</div>
+      <div class="step"><div class="step-title">Click <code>Download Full Backup</code></div>Under <strong>Backup &amp; Restore</strong>. Save the file, for example in <em>Documents</em>.</div>
+      <div class="step"><div class="step-title">Copy the file to a USB drive</div>Keep the USB drive away from the computer: in a locked drawer or another office.</div>
+    </div>
+    <div class="figure" style="margin:0">
+      <div class="figure-body shot"><img src="manual-images/support-backup.jpg" alt="Support page, Backup and Restore"/></div>
+      <div class="figure-cap"><b>Figure T.3 — Backup &amp; Restore on the Support page.</b></div>
+    </div>
+  </div>
+  <div class="callout callout-tip"><span class="material-symbols-outlined">event_repeat</span><div><strong>The system also keeps a copy by itself</strong> every day it is opened, for the last 30 days, on the same computer. That helps if a mistake is made, but not if the computer is lost, so the USB copy still matters. Another way to save the whole database file: menu bar <strong>Help → Back Up Records Database…</strong></div></div>
+</div>
+
+<div class="task">
+  <h3>T18 Restore records from a backup</h3>
+  <p class="task-when"><b>When:</b> records were lost or damaged, or you are moving to a new computer.</p>
+  <div class="steps">
+    <div class="step"><div class="step-title">Back up first (T17)</div>Even if the records look wrong, keep a copy of how they are now.</div>
+    <div class="step"><div class="step-title">Support → <code>Upload Backup File</code></div>Choose the backup file from the USB drive.</div>
+    <div class="step"><div class="step-title">Read the message and confirm</div>Every record is replaced by the ones in the backup. Only the administrator can do this.</div>
+  </div>
+  <div class="callout callout-danger"><span class="material-symbols-outlined">error</span><div><strong>Anything entered after the backup was made is lost.</strong> Check the date in the file name before you restore.</div></div>
+</div>
+
+
 <!-- ============================================================
      PART I
      ============================================================ -->
@@ -960,6 +862,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 </div>
 
 <h3>1.7 Installing and first launch</h3>
+<div class="callout callout-note"><span class="material-symbols-outlined">install_desktop</span><div><strong>The full steps, with pictures, are in the separate <em>Installation Manual</em> (PMRMS-IM-001).</strong> It also covers updating, moving to a new computer, uninstalling and installation problems. The summary below is enough for a computer that already has the system.</div></div>
 <div class="steps">
   <div class="step"><div class="step-title">Run the installer</div>Launch <code>TanauanPublicMarketSystem-Setup-0.4.0.exe</code> and accept the default installation folder. A desktop shortcut and Start Menu entry named <strong>Tanauan Public Market System</strong> are created. A portable build is also available if the workstation forbids installation.</div>
   <div class="step"><div class="step-title">Open the application and choose a password</div>The sign-in page opens. On the first start it asks for a new password and then shows a recovery code to write down (§1.8).</div>
@@ -1300,6 +1203,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Dashboard</span>
   </div>
   <div class="chapter-kicker">The first screen after launch: where the market stands this morning, in one page.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>See how full the market is and how much has been collected</li><li>Find any stall on the floor plan</li><li>Jump to overdue rent, unpaid bills and waiting applicants</li></ul><div class="glance-tasks">Step by step: <b>T2</b> in Guide 2</div></div>
 </div>
 
 <p>The Dashboard answers four questions without a single click: <em>how full is the market</em>, <em>how much has been collected</em>, <em>what is waiting for an officer</em>, and <em>what happened recently</em>. Everything on it is recomputed from live records each time it is opened — there is no refresh button because there is nothing to refresh.</p>
@@ -1442,6 +1346,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Stall Management</span>
   </div>
   <div class="chapter-kicker">The register of physical stalls — the foundation every tenant and bill hangs from.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>See every stall, its tenant, LCA, BP and rent</li><li>Add a stall, change its status or rent</li><li>Release a stall when a tenancy ends</li><li>Set the monthly rent for a whole section</li></ul><div class="glance-tasks">Step by step: <b>T6, T7, T8</b> in Guide 2</div></div>
 </div>
 
 <p>A stall is a physical space in the market. It exists whether or not anyone occupies it, and it keeps its identity when tenants come and go. Tenants, bills and verification slips all point back to a stall, which is why this register is maintained first.</p>
@@ -1687,6 +1592,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Tenant Records &amp; Rent</span>
   </div>
   <div class="chapter-kicker">The stallholder directory and the monthly rent ledger — the busiest screen in the office.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>Collect rent with one tick</li><li>Add or edit a tenant and their stallkeepers</li><li>See who is overdue this month</li><li>Print a tenant&rsquo;s record sheet</li></ul><div class="glance-tasks">Step by step: <b>T3, T4, T5</b> in Guide 2</div></div>
 </div>
 
 <p>Tenant Records is the master directory of stallholders. It holds lease terms, contact details, stallkeeper rosters, utility meter numbers, and the month-by-month rent ledger. Rent is collected here, one tick at a time.</p>
@@ -1854,6 +1760,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Applicant Management</span>
   </div>
   <div class="chapter-kicker">From the day a folder is filed to the day a stall key changes hands.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>Record a new application and the documents handed in</li><li>Approve or reject it</li><li>Give an approved applicant a stall in one step</li></ul><div class="glance-tasks">Step by step: <b>T15</b> in Guide 2</div></div>
 </div>
 
 <p>Applicant Management is the intake end of the market. It tracks each application from filing, through the six documentary requirements, to approval or rejection — and then hands the approved applicant straight to the stall assignment form, which creates the tenant record for you.</p>
@@ -1998,6 +1905,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Utility Billing</span>
   </div>
   <div class="chapter-kicker">Meter readings in, receipts out — for electricity and water across every stall.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>Work out an electricity or water bill from two readings</li><li>Print receipts, one or four to a sheet</li><li>Mark bills paid</li><li>Change the rates</li></ul><div class="glance-tasks">Step by step: <b>T9 – T12</b> in Guide 2</div></div>
 </div>
 
 <p>Utility Billing is the meter-reading and billing engine. It computes consumption from two readings, applies the municipal rates (a flat rate for electricity, the tiered sheet for water), issues a numbered bill, and prints the receipt — one at a time, or four to a sheet for a whole section.</p>
@@ -2269,6 +2177,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Violations Register</span>
   </div>
   <div class="chapter-kicker">Citations under Sections 22 and 23, demerit points, and the count of each offence.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>Record a citation under Section 22 or 23</li><li>See 1st, 2nd and 3rd offences counted for you</li><li>Mark a citation reprimanded</li></ul><div class="glance-tasks">Step by step: <b>T13</b> in Guide 2</div></div>
 </div>
 
 <p>The Violations register records each citation issued to a tenant, or to anyone else trading in the market, under the market code. Each citation names the violation, counts whether it is the party&rsquo;s 1st, 2nd or 3rd offence of that kind, carries demerit points, and stays <span class="badge badge-red">Open</span> until the offender has been <span class="badge badge-green">Reprimanded</span>.</p>
@@ -2387,6 +2296,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Analytics &amp; Operations Report</span>
   </div>
   <div class="chapter-kicker">A formal seven-section report for the Municipal Mayor and the Market Board.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>Read the monthly operations report</li><li>Print it or save it as a PDF for the Mayor or the Market Board</li></ul><div class="glance-tasks">Step by step: <b>T16</b> in Guide 2</div></div>
 </div>
 
 <p>The Analytics module compiles a complete <strong>executive operations report</strong> from live records. It is not a dashboard with charts bolted on — it is a document, laid out for printing, with a masthead, a reference number and seven numbered sections in the order a board expects to read them.</p>
@@ -2485,6 +2395,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Logbook (Audit Trail)</span>
   </div>
   <div class="chapter-kicker">The record of what was done, by which module, and when — written mostly without you.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>See who changed what, and when</li><li>Write an inspection, incident or announcement</li><li>Print or export the log</li></ul></div>
 </div>
 
 <p>The Logbook is both the daily activity ledger and the audit trail. Officers write inspections, incidents and announcements into it by hand; the system writes everything else into it automatically.</p>
@@ -2550,6 +2461,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Market Floor Plan</span>
   </div>
   <div class="chapter-kicker">Every stall on both floors, where it stands, who holds it, and whether it is open.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>See where every stall is on both floors</li><li>Find a stall or tenant by name</li><li>Colour the plan by section or by status</li></ul><div class="glance-tasks">Step by step: <b>T2</b> in Guide 2</div></div>
 </div>
 
 <p>The <strong>Market floor plan</strong> sits at the top of the Dashboard. It draws the market flat, as seen from above, with every stall in place, labelled with its ID and its tenant&rsquo;s surname. Both floors lie across the screen with the way in on the left: the ground floor&rsquo;s entrance, with the hallway running to the right and the sections on both sides of it, and the 2nd floor&rsquo;s stairs, with one long hallway and a row of stalls along each side. Every tenant record that names a stall is on the plan, and a line under it says so, or names any tenant record with no stall assigned. It reads the stall and tenant records live: change a tenant or a status anywhere in the system and the plan shows it the next time the Dashboard opens. The plan only shows the records; nothing is changed from it.</p>
@@ -2610,8 +2522,8 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <div class="figure-cap"><b>Figure 11.3 — One section.</b> Fish, stalls 105&ndash;116 and 138&ndash;149, as the layout sheet places them.</div>
 </div>
 <div class="figure">
-  <div class="figure-body shot"><img src="manual-images/map-ground-2d.jpg" alt="The 2D plan"/></div>
-  <div class="figure-cap"><b>Figure 11.4 — The 2D plan.</b> The same section as a flat drawing.</div>
+  <div class="figure-body shot"><img src="manual-images/map-ground-other.jpg" alt="Fish stalls 96 to 104 and 150 to 158"/></div>
+  <div class="figure-cap"><b>Figure 11.4 — Fish &middot; 96&ndash;104 / 150&ndash;158.</b> The stalls no layout photograph shows, set out as two facing rows in number order.</div>
 </div>
 </div>
 <p>The toolbar along the bottom of the plan holds the rest:</p>
@@ -2654,6 +2566,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Officers &amp; Organizational Board</span>
   </div>
   <div class="chapter-kicker">Who holds which seat, who they report to, and how to keep the tree valid.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>See the Market Office&rsquo;s organisation chart</li><li>Add or edit officers and who they report to</li></ul></div>
 </div>
 
 <p>The Officers module holds the organisational hierarchy of the market&rsquo;s officials — the Mayor at the head, the Market Board and the Market Office beneath, and the supporting offices that the market depends on. It is both a chart and a contact directory.</p>
@@ -2765,6 +2678,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Stall / Space Verification Slips</span>
   </div>
   <div class="chapter-kicker">The numbered clearance a stallholder carries to the licensing office.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>Issue a numbered slip for a business permit renewal or a new lessee</li></ul><div class="glance-tasks">Step by step: <b>T14</b> in Guide 2</div></div>
 </div>
 
 <p>A verification slip is the Market Office&rsquo;s official statement that a named stallholder is in good standing for a named stall. The stallholder presents it at the <strong>Business Permit &amp; Licensing Office</strong> when obtaining or renewing a business permit.</p>
@@ -2901,6 +2815,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Settings &amp; Data Management</span>
   </div>
   <div class="chapter-kicker">System information, record counts, and the three operations that move data in and out.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>Change your password and the screen-lock time</li><li>Change the font size or switch to dark mode</li><li>Export, import or reset the records (administrator only)</li></ul></div>
 </div>
 
 <h3>14.1 System information</h3>
@@ -3014,6 +2929,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
     <span class="chapter-title">Support &amp; Help Center</span>
   </div>
   <div class="chapter-kicker">Backup, restore, the built-in FAQ, and who to call.</div>
+<div class="glance"><div class="glance-title"><span class="material-symbols-outlined">bolt</span> In this chapter you can</div><ul><li>Back up and restore the records</li><li>Read the built-in FAQ</li><li>Find the developers&rsquo; contact details</li></ul><div class="glance-tasks">Step by step: <b>T17, T18</b> in Guide 2</div></div>
 </div>
 
 <div class="grid-4">
@@ -3069,7 +2985,7 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
 <div class="part">
   <span class="part-no">Appendices</span>
   <span class="part-name">Reference</span>
-  <span class="part-desc">The rules, the fixes, the vocabulary and the contacts — everything you look up rather than read.</span>
+  <span class="part-desc">Troubleshooting, the rules, the vocabulary and the contacts — everything you look up rather than read.</span>
 </div>
 
 <!-- ============================ APPENDIX A ============================ -->
@@ -3117,36 +3033,141 @@ kbd { font-family: inherit; font-size: 0.86em; font-weight: 700; border: 1px sol
   <div class="chapter-icon"><span class="material-symbols-outlined">build</span></div>
   <div>
     <span class="chapter-num">Appendix B</span>
-    <span class="chapter-title">Troubleshooting by Symptom</span>
+    <span class="chapter-title">Troubleshooting</span>
   </div>
-  <div class="chapter-kicker">Find the sentence that matches what you are seeing.</div>
+  <div class="chapter-kicker">Something not working? Find what you see on the screen, and fix it step by step.</div>
 </div>
 
-<table class="compact">
-  <thead><tr><th style="width:28%">Symptom</th><th>What to do</th></tr></thead>
-  <tbody>
-    <tr><td><strong>The application will not start</strong></td><td>Confirm Windows 10 or later, 64-bit. Right-click the shortcut and choose <em>Run as administrator</em>. If it still fails, reinstall — your data lives outside the application folder and survives a reinstall.</td></tr>
-    <tr><td><strong>Data appears missing after reopening</strong></td><td>Records are stored under <code>%APPDATA%\Tanauan Public Market System</code>. If that profile was cleared or the machine reimaged, restore from a backup via <strong>Support → Upload Backup File</strong>.</td></tr>
-    <tr><td><strong>Cannot delete a stall</strong></td><td>The stall is occupied. Release or reassign the tenant in Tenant Records first (§4.6), then delete.</td></tr>
-    <tr><td><strong>Rent discount was not applied</strong></td><td>The 20% applies only when the box is ticked on or before the tenant&rsquo;s due day. Check <strong>Rent Due Day</strong> on the tenant record, and remember that recording a past month today never qualifies (§5.4).</td></tr>
-    <tr><td><strong>Receipt total differs from the register</strong></td><td>Expected. The register shows the amount billed; the receipt adds the late surcharge as of today (§7.6). Both are correct.</td></tr>
-    <tr><td><strong>A tenant is missing from the rent list</strong></td><td>Check the <strong>Rent Status</strong> and <strong>Rent Month</strong> filters — a tenant already marked paid disappears from an <em>Unpaid</em> filter. Press <code>Clear Filters</code>.</td></tr>
-    <tr><td><strong>Rent was recorded against the wrong month</strong></td><td>Set the <strong>Rent Month</strong> picker back to the wrong month, untick the box to reverse it, set the correct month, then tick again (§5.3).</td></tr>
-    <tr><td><strong>Print output is misaligned</strong></td><td>Set the printer to A4, Portrait, margins <em>Default</em> or <em>None</em>, and turn <em>Scale to fit</em> off. Enable background graphics so seals and status colours print (§2.6).</td></tr>
-    <tr><td><strong>Search returns no results</strong></td><td>Active filters limit the search. Clear filters first. From the Dashboard the same box searches every record type at once (§3.4).</td></tr>
-    <tr><td><strong>The system refuses a meter reading</strong></td><td>Readings cannot be negative, and the current reading should not be below the previous one. If the meter was genuinely replaced, record the new meter number on the tenant record before billing.</td></tr>
-    <tr><td><strong>A duplicate bill warning appears</strong></td><td>A bill already exists for that stall, utility and period. Cancel and check the register before proceeding — this usually means a section was read twice.</td></tr>
-    <tr><td><strong>The sign-in page says the account is locked</strong></td><td>Five wrong passwords in a row lock it for 5 minutes, doubling each further round up to an hour, even across a restart. Wait for the time shown, or use <strong>Forgot password?</strong> with the recovery code (§1.10).</td></tr>
-    <tr><td><strong>The password is forgotten</strong></td><td>Click <strong>Forgot password?</strong> and type the recovery code. Write down the new code it shows; the old one stops working (§1.10).</td></tr>
-    <tr><td><strong>The screen locked by itself</strong></td><td>Nobody used it for the time set in <strong>Settings → Sign-in Security</strong>. Type the password; the page underneath is as you left it (§1.9, §14.3).</td></tr>
-    <tr><td><strong>The floor plan labels are too small</strong></td><td>Zoom in with the magnifier buttons or <kbd>Ctrl</kbd> + the mouse wheel, or choose one area under <strong>Market section</strong> (§11.4).</td></tr>
-    <tr><td><strong>A 2nd-floor tenant shows &ldquo;No Rent Set&rdquo;</strong></td><td>Expected until the office sets the 2nd-floor rate (§4.7).</td></tr>
-    <tr><td><strong>Notification count looks wrong</strong></td><td>Counts are computed live, never stored. If a count seems wrong, the underlying record is wrong — check for rent still unticked, or a citation still open (§2.4).</td></tr>
-    <tr><td><strong>Transferring to another computer</strong></td><td><strong>Support → Download Full Backup</strong> on the old machine, carry the file on a USB drive, then <strong>Support → Upload Backup File</strong> on the new one (§15.1).</td></tr>
-    <tr><td><strong>The application is running slowly</strong></td><td>Close other applications. If the database has grown very large after several years, export the old period for archival before considering a reset — and read the warning in §14.2 first.</td></tr>
-    <tr><td><strong>Bill or slip numbers have restarted</strong></td><td>The database was reset, which restarts the ID counters. Restore from the backup taken before the reset (§14.2).</td></tr>
-  </tbody>
-</table>
+<p class="lead">Find the heading that matches what you see, then follow <strong>What to do</strong> in order. Most problems are a filter, a month or a setting, and take a minute to fix. Nothing here deletes records.</p>
+
+<div class="trouble-first">
+  <div class="ref-box-title"><span class="material-symbols-outlined">fact_check</span> Try these three things first</div>
+  <ol>
+    <li><strong>Clear the filters.</strong> Click <code>Clear Filters</code> at the top of the page. A list that looks short or empty is usually filtered.</li>
+    <li><strong>Refresh the page.</strong> Menu bar <strong>View → Refresh</strong>, or press <kbd>Ctrl</kbd> + <kbd>R</kbd>. Saved records are not affected.</li>
+    <li><strong>Close and reopen the system.</strong> Use <strong>File → Exit</strong>, wait ten seconds, then open it again from the desktop.</li>
+  </ol>
+</div>
+
+<h3>B.1 Starting and signing in</h3>
+<div class="trouble"><div class="t-q">The system does not open when I double-click it</div>
+  <p class="t-why"><b>Why:</b> it may already be open in the background, or Windows blocked it.</p>
+  <ol><li>Look at the taskbar at the bottom of the screen. If the market icon is there, click it: only one copy can run at a time.</li><li>Restart the computer and try again.</li><li>Still nothing? Reinstall it with the same installer (see the <em>Installation Manual</em>). Your records are kept in a separate folder and are not touched.</li></ol></div>
+<div class="trouble"><div class="t-q">&ldquo;Account locked&rdquo; on the sign-in page</div>
+  <p class="t-why"><b>Why:</b> five wrong passwords in a row lock the account for 5 minutes, and longer after each further round (up to an hour). Restarting does not unlock it.</p>
+  <ol><li>Wait for the time shown on the page, then type the password carefully. Check that <kbd>Caps Lock</kbd> is off.</li><li>If you are not sure of the password, use <strong>Forgot password?</strong> instead of guessing again.</li></ol></div>
+<div class="trouble"><div class="t-q">I forgot the password</div>
+  <p class="t-why"><b>Why:</b> passwords are never stored, so nobody can look them up; the recovery code is the way back in.</p>
+  <ol><li>On the sign-in page click <strong>Forgot password?</strong></li><li>Type the recovery code that was written down when the password was first made, then choose a new password.</li><li>Write down the <strong>new</strong> recovery code it shows. The old one stops working.</li></ol>
+  <div class="callout callout-warning"><span class="material-symbols-outlined">warning</span><div>Lost the recovery code too? Contact the developers (Appendix E). Keep the new code in a sealed envelope in the office safe.</div></div></div>
+<div class="trouble"><div class="t-q">The screen locked by itself</div>
+  <p class="t-why"><b>Why:</b> nobody used the system for 15 minutes (or the time set in Settings → Sign-in Security).</p>
+  <ol><li>Type the password and click <code>Unlock</code>. The page is exactly as you left it.</li></ol></div>
+<div class="trouble"><div class="t-q">The new password is refused</div>
+  <p class="t-why"><b>Why:</b> it must be at least 8 characters, have a letter and a number, not contain your name, and not be a common password. Each rule turns green when it is met.</p>
+  <ol><li>Use a short sentence with a number, for example <em>Palengke2027tanauan</em>, but make your own.</li></ol></div>
+
+<h3>B.2 Rent</h3>
+<div class="trouble"><div class="t-q">The 20% discount was not given</div>
+  <p class="t-why"><b>Why:</b> the discount only applies when the box is ticked <strong>on or before</strong> the tenant&rsquo;s due day (normally the 5th). The date you tick is what counts, not the month you tick.</p>
+  <ol><li>Open the tenant and check <strong>Rent Due Day</strong>.</li><li>If the tenant really paid on time but it was entered late, see the next item: the system cannot give the discount on a late entry, so note it in the Logbook for the record.</li></ol></div>
+<div class="trouble"><div class="t-q">Rent was recorded for the wrong month or the wrong tenant</div>
+  <ol><li>Set <strong>Rent month</strong> to the month that was ticked.</li><li>Untick the box. Then set the right month or find the right tenant and tick again (Task T4).</li></ol></div>
+<div class="trouble"><div class="t-q">A tenant is missing from the rent list</div>
+  <p class="t-why"><b>Why:</b> a filter is on. A tenant already paid disappears from <em>Rent Unpaid</em>, for example.</p>
+  <ol><li>Click <code>Clear Filters</code>. Check the section, the status and the LCA &amp; BP filters too.</li></ol></div>
+<div class="trouble"><div class="t-q">A 2nd-floor tenant shows &#8369;0.00 or &ldquo;No Rent Set&rdquo;</div>
+  <p class="t-why"><b>Why:</b> the 2nd-floor and Temporary section rents start at &#8369;0 until the office sets them.</p>
+  <ol><li>Stall Management → <code>Section Rents</code> → type the new rate for <em>2nd Floor</em> → <code>Save Section Rents</code> (Task T8).</li></ol></div>
+<div class="trouble"><div class="t-q">Everyone shows Overdue at the start of the month</div>
+  <p class="t-why"><b>Why:</b> unpaid rent turns Overdue by itself the day after the due day. This is normal until tenants pay.</p></div>
+
+<h3>B.3 Utility bills and meters</h3>
+<div class="trouble"><div class="t-q">&ldquo;A bill already exists for this stall and period&rdquo;</div>
+  <p class="t-why"><b>Why:</b> that stall was already billed for the same utility and month, usually because a section was read twice.</p>
+  <ol><li>Click <code>Cancel</code>. Search Billing Records for the stall and compare the readings.</li><li>If the first bill was wrong, delete it with the <span class="material-symbols-outlined icon-inline" style="color:#dc2626">delete</span> bin, then issue the bill again.</li></ol></div>
+<div class="trouble"><div class="t-q">The current reading is refused, or lower than the previous one</div>
+  <p class="t-why"><b>Why:</b> readings cannot be negative, and the meter should not go backwards.</p>
+  <ol><li>Re-read the meter. A misread digit is the usual cause.</li><li>If the meter was replaced, type the new meter&rsquo;s number in the meter box and set <strong>Previous Reading</strong> to the new meter&rsquo;s starting reading.</li></ol></div>
+<div class="trouble"><div class="t-q">A water bill shows &#8369;0.00</div>
+  <p class="t-why"><b>Why:</b> the meter did not move (same reading as last time). The office&rsquo;s rule is no charge when nothing was used.</p></div>
+<div class="trouble"><div class="t-q">The receipt total is higher than the amount in Billing Records</div>
+  <p class="t-why"><b>Why:</b> the bill is past its due date, so the receipt adds the late surcharge (3.35% electricity, 10% water). The record keeps the original amount. Both are correct (§7.6).</p></div>
+<div class="trouble"><div class="t-q">The water or electricity rate is wrong</div>
+  <ol><li>On the bill calculator, type the right figure in <strong>Rate per kWh</strong> or in the four <strong>Water Rates</strong> boxes. New bills use it from then on; saved bills keep their old rate.</li></ol></div>
+<div class="trouble"><div class="t-q">The meter number does not fill in</div>
+  <p class="t-why"><b>Why:</b> it was never recorded for that tenant.</p>
+  <ol><li>Type it on the bill once. It is saved to the stall with the bill, and fills in next time.</li></ol></div>
+
+<h3>B.4 Printing</h3>
+<div class="trouble"><div class="t-q">Nothing prints, or the wrong printer is used</div>
+  <ol><li>In the printer window that opens after <code>Print</code>, check the <strong>Destination</strong> or <strong>Printer</strong> box and pick the office printer.</li><li>Check the printer is switched on, has paper, and shows no error light.</li><li>Print a test page from Windows (Settings → Bluetooth &amp; devices → Printers). If that fails too, the problem is the printer, not the system.</li></ol></div>
+<div class="trouble"><div class="t-q">The page is cut off, too small, or on two sheets</div>
+  <p class="t-why"><b>Why:</b> the paper size in the printer window is not the paper in the tray.</p>
+  <ol><li>Choose the same paper in the system (<em>A4</em>, <em>Short bond</em> or <em>Long bond</em>) and in the printer window.</li><li>In the printer window set <strong>Margins</strong> to <em>Default</em> and <strong>Scale</strong> to <em>100</em> (turn <em>Fit to page</em> off).</li></ol></div>
+<div class="trouble"><div class="t-q">The seal, colours or shaded boxes are missing on paper</div>
+  <ol><li>In the printer window open <strong>More settings</strong> and tick <strong>Background graphics</strong>.</li></ol></div>
+<div class="trouble"><div class="t-q">A blank page comes out after every receipt</div>
+  <p class="t-why"><b>Why:</b> the paper size in the printer window is smaller than the one chosen in the system.</p>
+  <ol><li>Match the two paper sizes as above. Fixed in version 0.3.0; update if you use an older version.</li></ol></div>
+
+<h3>B.5 Stalls, tenants and lists</h3>
+<div class="trouble"><div class="t-q">I cannot delete a stall</div>
+  <p class="t-why"><b>Why:</b> it has a tenant. The system will not leave a tenant&rsquo;s rent and bills without a stall.</p>
+  <ol><li>Move the tenant out first (Task T6), then delete.</li></ol></div>
+<div class="trouble"><div class="t-q">I cannot choose a stall when adding a tenant</div>
+  <p class="t-why"><b>Why:</b> only vacant (<em>Available</em>) stalls are offered.</p>
+  <ol><li>Check the stall in Stall Management. If it is wrongly shown as occupied, release it (T6). If the stall does not exist yet, add it (T7).</li></ol></div>
+<div class="trouble"><div class="t-q">I cannot change the tenant name on a stall</div>
+  <p class="t-why"><b>Why:</b> the name belongs to the tenant record, so the two never disagree.</p>
+  <ol><li>Change it in Tenant Records → <span class="material-symbols-outlined icon-inline">visibility</span> → edit.</li></ol></div>
+<div class="trouble"><div class="t-q">Search finds nothing</div>
+  <ol><li>Clear the filters. Try fewer letters (<code>redo</code> instead of the full name), or just the stall number.</li><li>Use the search at the very top of the page, which looks in every part of the system.</li></ol></div>
+<div class="trouble"><div class="t-q">A number on the Dashboard or the bell looks wrong</div>
+  <p class="t-why"><b>Why:</b> these are counted fresh from the records every time. If a count is wrong, a record behind it is wrong.</p>
+  <ol><li>Click the card or the notification to see the records it counts, and correct the one that is wrong (for example rent not yet ticked).</li></ol></div>
+<div class="trouble"><div class="t-q">Bill or slip numbers started again from 001</div>
+  <p class="t-why"><b>Why:</b> the records were reset to defaults.</p>
+  <ol><li>Restore the backup made before the reset (Task T18).</li></ol></div>
+
+<h3>B.6 The floor plan</h3>
+<div class="trouble"><div class="t-q">The stall labels are too small to read</div>
+  <ol><li>Use the <span class="material-symbols-outlined icon-inline">zoom_in</span> zoom button, or hold <kbd>Ctrl</kbd> and turn the mouse wheel.</li><li>Or choose one area under <strong>Market section</strong>. <code>Fit</code> shows the whole floor again.</li></ol></div>
+<div class="trouble"><div class="t-q">A tenant is not on the plan</div>
+  <p class="t-why"><b>Why:</b> their tenant record names no stall. The line under the plan lists any such tenant.</p>
+  <ol><li>Open the tenant and give them their stall.</li></ol></div>
+
+<h3>B.7 Records, backups and the computer</h3>
+<div class="trouble"><div class="t-q">All the records are gone, or old records are back</div>
+  <p class="t-why"><b>Why:</b> a backup was restored, the records were reset, Windows was reinstalled, or someone else signed in to Windows. Each Windows user has their own records.</p>
+  <ol><li>Make sure you are signed in to Windows as the usual office user.</li><li>Restore the latest backup from the USB drive (Task T18).</li><li>No USB backup? The system keeps a daily copy for 30 days: menu bar <strong>Help → Open Data Folder</strong>, then the <em>backups\daily</em> folder. Ask the developers to help restore one.</li></ol></div>
+<div class="trouble"><div class="t-q">After updating, the stall list was replaced by the masterlist</div>
+  <p class="t-why"><b>Why:</b> version 0.4.0 reloads the register from the masterlist of 11 November 2026 the first time it starts. A safety copy of the old records was saved first, and a message showed where.</p>
+  <ol><li>The copy is in <strong>Help → Open Data Folder → backups</strong>, named <em>market-records-before-…</em>. Contact the developers if anything from before is needed.</li></ol></div>
+<div class="trouble"><div class="t-q">Moving the system to a new computer</div>
+  <ol><li>On the old computer: back up (T17) to a USB drive.</li><li>On the new computer: install the system (see the <em>Installation Manual</em>), sign in, then restore the backup (T18).</li></ol></div>
+<div class="trouble"><div class="t-q">The system is slow</div>
+  <ol><li>Close other programs, especially web browsers with many tabs.</li><li>Restart the computer at least once a week.</li><li>On the Dashboard, the floor plan is the heaviest part: scroll past it or open another page.</li></ol></div>
+<div class="trouble"><div class="t-q">The text is too small or too large</div>
+  <ol><li>Menu bar <strong>View → Zoom In</strong> (<kbd>Ctrl</kbd> + <kbd>+</kbd>) or <strong>Zoom Out</strong> (<kbd>Ctrl</kbd> + <kbd>&minus;</kbd>). <strong>Actual Size</strong> (<kbd>Ctrl</kbd> + <kbd>0</kbd>) puts it back.</li><li>Settings → Appearance also has a font size setting and dark mode.</li></ol></div>
+
+<h3>B.8 Before you call for help</h3>
+<div class="grid-2">
+  <div class="ref-box" style="margin:0">
+    <div class="ref-box-title"><span class="material-symbols-outlined">assignment</span> Write down</div>
+    <ul>
+      <li>What you were doing, and the exact message on screen (a phone photo is best).</li>
+      <li>The version: menu bar <strong>Help → About</strong>.</li>
+      <li>When it started, and whether anything changed (a Windows update, a new printer).</li>
+    </ul>
+  </div>
+  <div class="ref-box gold" style="margin:0">
+    <div class="ref-box-title"><span class="material-symbols-outlined">call</span> Who to contact</div>
+    <p>The development team&rsquo;s names, numbers and e-mail addresses are in <strong>Appendix E</strong> and on the <strong>Support</strong> page of the system.</p>
+    <p style="margin-top:4px">Do <strong>not</strong> reset or reinstall to &ldquo;fix&rdquo; a problem before making a backup.</p>
+  </div>
+</div>
+
 
 <!-- ============================ APPENDIX C ============================ -->
 <div class="chapter-header">

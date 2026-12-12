@@ -92,7 +92,7 @@
   @top-right { content: none; border: none } @bottom-left { content: none } @bottom-right { content: none }
 }
 
-html { font-size: 10pt; }
+html { font-size: 10.5pt; }
 body { line-height: 1.52; }
 p { hyphens: auto; }
 

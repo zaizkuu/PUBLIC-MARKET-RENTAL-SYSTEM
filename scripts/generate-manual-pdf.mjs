@@ -15,9 +15,10 @@
  * pdf-lib. The second print fills the numbers in. Both prints lay out
  * identically, because the numbers' space is reserved in the first.
  *
- * Usage:  node scripts/generate-manual-pdf.mjs
+ * Usage:  node scripts/generate-manual-pdf.mjs            (user manual)
+ *         node scripts/generate-manual-pdf.mjs install    (installation manual)
  *         (set PUPPETEER_EXECUTABLE_PATH to use a Chrome already installed)
- * Output: docs/PMRMS_User_Manual.pdf
+ * Output: docs/PMRMS_User_Manual.pdf or docs/PMRMS_Installation_Manual.pdf
  */
 
 import puppeteer from 'puppeteer';
@@ -28,12 +29,41 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
-const htmlPath = path.join(projectRoot, 'docs', 'manual.html');
 const cssPath = path.join(projectRoot, 'docs', 'manual-book.css');
-const outputPath = path.join(projectRoot, 'docs', 'PMRMS_User_Manual.pdf');
+
+/* The two books share one layout. `node … install` prints the Installation
+   Manual; with no argument the Operator's User Manual is printed. */
+const DOCS = {
+  user: {
+    html: 'manual.html',
+    out: 'PMRMS_User_Manual.pdf',
+    title: 'Tanauan Public Market Rental Monitoring System — Operator’s User Manual',
+    subject: 'Bound edition, version 3.0, for system version 0.4.0',
+    edition: 'Bound edition &nbsp;·&nbsp; <b>System version 0.4.0</b>',
+    short: 'Operator’s User Manual',
+    code: 'PMRMS-UM-001 · Version 3.0',
+    blurb: 'The complete operating reference for the Public Market Rental Monitoring System: stalls, tenants and rent, applicants, utility billing, violations, reports and the market floor plan, for every officer of the Market Office.',
+    meta: 'Operator&rsquo;s User Manual &nbsp;·&nbsp; Document No. PMRMS&#8209;UM&#8209;001 &nbsp;·&nbsp; Version 3.0<br>For system version 0.4.0 &nbsp;·&nbsp; December 2026 &nbsp;·&nbsp; Controlled copy',
+  },
+  install: {
+    html: 'install-manual.html',
+    out: 'PMRMS_Installation_Manual.pdf',
+    title: 'Tanauan Public Market Rental Monitoring System — Installation Manual',
+    subject: 'Bound edition, version 1.0, for system version 0.4.0',
+    edition: 'Bound edition &nbsp;·&nbsp; <b>Installer version 0.4.0</b>',
+    short: 'Installation Manual',
+    code: 'PMRMS-IM-001 · Version 1.0',
+    blurb: 'How to install, set up, update, move and remove the Public Market Rental Monitoring System on a Windows computer of the Market Office, with a fix for every problem met along the way.',
+    meta: 'Installation Manual &nbsp;·&nbsp; Document No. PMRMS&#8209;IM&#8209;001 &nbsp;·&nbsp; Version 1.0<br>For installer version 0.4.0 &nbsp;·&nbsp; December 2026 &nbsp;·&nbsp; Controlled copy',
+  },
+};
+const docKey = process.argv[2] === 'install' ? 'install' : 'user';
+const DOC = DOCS[docKey];
+const htmlPath = path.join(projectRoot, 'docs', DOC.html);
+const outputPath = path.join(projectRoot, 'docs', DOC.out);
 
 /* Runs inside the page: turn the continuous manual into a book. */
-function makeBook() {
+function makeBook(DOC) {
   const body = document.body;
   const q = (sel, root = document) => root.querySelector(sel);
   const qa = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -44,7 +74,7 @@ function makeBook() {
   const cover = q('.cover');
   const edition = document.createElement('div');
   edition.className = 'cover-edition';
-  edition.innerHTML = 'Bound edition &nbsp;·&nbsp; <b>System version 0.4.0</b>';
+  edition.innerHTML = DOC.edition;
   q('.cover-badge', cover).parentElement.after(edition);
   // The figures strip and the document line come off the printed cover.
   q('.cover-strip', cover)?.remove();
@@ -108,7 +138,7 @@ function makeBook() {
     const owner = [...parts].reverse().find((p) => p.el.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING);
     const sections = qa('h3', sec).map((h, i) => {
       h.id = `${id}-s${i + 1}`;
-      const m = text(h).match(/^([0-9A-E]+\.[0-9]+)\s+(.*)$/);
+      const m = text(h).match(/^([0-9A-E]+\.[0-9]+|[QT][0-9]+)\s+(.*)$/);
       return { id: h.id, num: m ? m[1] : '', title: m ? m[2] : text(h) };
     });
     const ch = { id, word, num, title, sections };
@@ -156,12 +186,12 @@ function makeBook() {
   back.className = 'back-cover';
   back.id = 'back-cover';
   back.innerHTML = `
-    <p class="bc-blurb">The complete operating reference for the Public Market Rental Monitoring System: stalls, tenants and rent, applicants, utility billing, violations, reports and the market floor plan, for every officer of the Market Office.</p>
+    <p class="bc-blurb">${DOC.blurb}</p>
     <img src="${q('.cover-seal').getAttribute('src')}" alt="">
     <div class="bc-rule"></div>
     <div class="bc-title">Public Market Rental Monitoring System</div>
     <div class="bc-sub">Municipality of Tanauan, Leyte &nbsp;·&nbsp; Market Office</div>
-    <div class="bc-meta">Operator&rsquo;s User Manual &nbsp;·&nbsp; Document No. PMRMS&#8209;UM&#8209;001 &nbsp;·&nbsp; Version 2.0<br>For system version 0.4.0 &nbsp;·&nbsp; December 2026 &nbsp;·&nbsp; Controlled copy</div>`;
+    <div class="bc-meta">${DOC.meta}</div>`;
   body.appendChild(back);
 
   /* Every block that must open on a given side gets a link, so the first
@@ -175,6 +205,7 @@ function makeBook() {
   const rules = pages.map(({ name, head }) => `
     @page ${name}:right { @top-right { content: ${cssString(head)}; } }
   `);
+  rules.unshift(`@page :left { @top-right { content: ${cssString(DOC.short)}; } @bottom-right { content: ${cssString(DOC.code)}; } }`);
   rules.push(`@page front:right { @top-right { content: "About This Manual"; } }`);
   rules.push(`@page contents:right { @top-right { content: "Contents"; } }`);
   const style = document.createElement('style');
@@ -262,7 +293,7 @@ async function generatePDF() {
   const page = await browser.newPage();
   await page.goto(`file:///${htmlPath.replace(/\\/g, '/')}`, { waitUntil: 'networkidle0', timeout: 60000 });
   await page.addStyleTag({ content: await fs.readFile(cssPath, 'utf8') });
-  await page.evaluate(makeBook);
+  await page.evaluate(makeBook, DOC);
   await page.evaluate(() => document.fonts.ready);
   // The icon font resolves through ligatures; let it settle before printing.
   await new Promise((r) => setTimeout(r, 2000));
@@ -310,9 +341,9 @@ async function generatePDF() {
   const count = check.getPageCount();
   if (count !== expected) console.warn(`  Page count moved from ${expected} to ${count}; run again.`);
   if (count % 2) console.warn('  Odd page count: the back cover is not on a left-hand page.');
-  check.setTitle('Tanauan Public Market Rental Monitoring System — Operator’s User Manual');
+  check.setTitle(DOC.title);
   check.setAuthor('Market Office, Municipality of Tanauan, Leyte');
-  check.setSubject('Bound edition, version 2.0, for system version 0.4.0');
+  check.setSubject(DOC.subject);
   await fs.writeFile(outputPath, await check.save());
   console.log(`PDF written to ${outputPath} (${count} pages)`);
   await browser.close();

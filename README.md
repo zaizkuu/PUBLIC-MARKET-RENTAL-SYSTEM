@@ -62,6 +62,12 @@ The logic is in `src/security/accounts.ts`; the screens are
 
 ## User manual
 
+There are two printed books. The Installation Manual (`docs/install-manual.html`
+→ `docs/PMRMS_Installation_Manual.pdf`) covers installing, first setup,
+updating, moving and removing the system, and is built with
+`node scripts/generate-manual-pdf.mjs install`. Both books share
+`docs/manual-base.css` (styles) and `docs/manual-book.css` (binding layout).
+
 The operator's manual is one document: `docs/manual.html` is the source, its
 screenshots are in `docs/manual-images/`, and `docs/PMRMS_User_Manual.pdf` is
 the printed copy, laid out for book binding (A4, printed both sides, wider
