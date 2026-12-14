@@ -241,6 +241,20 @@ function makeBook(DOC) {
   rules.unshift(`@page :left { @top-right { content: ${cssString(DOC.short)}; } @bottom-right { content: ${cssString(DOC.code)}; } }`);
   rules.push(`@page front:right { @top-right { content: "About This Manual"; } }`);
   rules.push(`@page contents:right { @top-right { content: "Contents"; } }`);
+  /* The concise edition runs its guides and appendices on without page
+     breaks or part openers, in slightly smaller type, to save paper. */
+  if (DOC.concise) {
+    qa('section.book-part').forEach((e) => e.remove());
+    qa('.book-toc .t-part .pg').forEach((e) => e.remove());
+    qa('section.book-chapter').forEach((e) => { e.style.page = 'pc'; });
+    rules.push(`@page pc:right { @top-right { content: ${cssString(DOC.short)}; } }`);
+    rules.push(`html { font-size: 9.4pt; line-height: 1.45; }
+      .book-chapter > .chapter-header { margin-top: 9mm; }
+      #front + * .book-chapter:first-child > .chapter-header { margin-top: 0; }
+      .figure-body.shot img { max-height: 62mm; }
+      .task { margin: 8px 0 10px; padding: 8px 11px; }
+      .trouble { margin: 6px 0; }`);
+  }
   const style = document.createElement('style');
   style.textContent = rules.join('\n');
   document.head.appendChild(style);
