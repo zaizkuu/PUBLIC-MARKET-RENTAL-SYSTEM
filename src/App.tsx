@@ -1,5 +1,5 @@
 import { backupRecords } from './backup';
-import { approvalTarget } from './applicantLink';
+import { approvalTarget, billsOfTenant, cleanPhoto, ID_PHOTO_REQUIREMENT, sharePhoto } from './applicantLink';
 import { PHOTO_METERS, fillHandwrittenMeters } from './market/handwrittenMeters';
 import MarketMap from './market/PhotoFloorPlan';
 import { useEffect, useId, useMemo, useRef, useState, useCallback } from 'react';
@@ -17,9 +17,12 @@ import { officeAccounts, normalizeAccount, initialsOf } from './security/account
 import type { Account } from './security/accounts';
 import type { BackupStatus, DatabaseStats, IdCounters } from './db';
 import { usePaperZoom, PaperSizePicker, PAPER, PAPER_SIZES, applyPrintPaper } from './printPreview';
+import { LeaseContractMeasure, LeaseContractPages } from './leaseContract';
+import { businessForSection, contractName, leaseEnds, longDate } from './leaseTerms';
+import type { LeaseContract } from './leaseTerms';
 import type { PaperSize } from './printPreview';
 import {
-  SECTION_LIST, SECTION_NAMES, buildDirectory, sectionInfo,
+  SECTION_LIST, SECTION_NAMES, buildDirectory, sectionByCode, sectionInfo,
   parseStallId, renumberForSection, nextStallNumber, stallIdFor, compareStallNumbers, DIRECTORY_EDITION, DIRECTORY_SOURCE,
 } from './market/directory';
 import { electricMetersByStall, meterSuggestions } from './market/meters';
@@ -173,6 +176,9 @@ type Applicant = {
   status: ApplicantStatus;
   dateApplied: string;
   requirements: string[];
+  /* The 2x2 ID photo, as a JPEG data URL; '' when none is on file. Shared
+     with the tenant record made from this application (src/applicantLink.ts). */
+  photo?: string;
 };
 
 /* A stall may be tended by more than one person — a spouse on market days, a
@@ -215,6 +221,9 @@ type Tenant = {
   rent: number;
   status: string;
   applicantId?: string;
+  /* The 2x2 ID photo, as a JPEG data URL; '' when none is on file. A tenant
+     who came in through an application shares it with that application. */
+  photo?: string;
   keepers: Stallkeeper[];
   meters: MeterNumbers;
   /* Day of the month rent falls due, and every month settled so far. */
@@ -577,7 +586,7 @@ const REQUIREMENTS = [
   'Barangay Clearance',
   'Community Tax Certificate (Cedula)',
   'Health / Sanitary Permit',
-  '2x2 ID Photo',
+  ID_PHOTO_REQUIREMENT,
   'Signed Contract of Lease',
 ];
 
@@ -843,6 +852,7 @@ function normalizeApplicant(raw: Applicant): Applicant {
     status: raw.status,
     dateApplied: raw.dateApplied,
     requirements,
+    photo: cleanPhoto((raw as Partial<Applicant>)?.photo),
   };
 }
 
@@ -904,6 +914,7 @@ function normalizeTenant(raw: Tenant): Tenant {
       : monthlyRentForStall(typeof raw?.stallId === 'string' ? raw.stallId : ''),
     status: raw.status,
     applicantId: raw.applicantId,
+    photo: cleanPhoto((raw as Partial<Tenant>)?.photo),
     keepers: fromList,
     meters,
     rentDueDay: clampDueDay(raw?.rentDueDay),
@@ -957,7 +968,7 @@ function normalizeOfficer(raw: Officer): Officer {
   const status = OFFICER_STATUSES.includes(loose.status as OfficerStatus) ? (loose.status as OfficerStatus) : 'Active';
   return {
     id: str(loose.id),
-    photo: typeof loose.photo === 'string' && loose.photo.length < 200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(loose.photo) ? loose.photo : '',
+    photo: cleanPhoto(loose.photo),
     name,
     position: str(loose.position),
     office: str(loose.office),
@@ -1177,6 +1188,17 @@ function deriveStatus(current: ApplicantStatus, requirements: string[]): Applica
      application still runs Incomplete → Pending Review as it always did. */
   if (current === 'No BP') return requirements.includes('Business Permit') ? settled : 'No BP';
   return settled;
+}
+
+/* Puts a 2x2 photo on an application and the tenant record made from it
+   (src/applicantLink.ts). Where that ticks the application's 2x2 requirement,
+   its standing moves the way a tick in the review form would move it. */
+function linkPhoto(applicants: Applicant[], tenants: Tenant[], applicantId: string | undefined, photo: string) {
+  const linked = sharePhoto(applicants, tenants, applicantId, photo);
+  return {
+    tenants: linked.tenants,
+    applicants: linked.applicants.map((a, i) => (a.requirements !== applicants[i].requirements ? { ...a, status: deriveStatus(a.status, a.requirements) } : a)),
+  };
 }
 
 function toNumber(raw: string) {
@@ -1950,6 +1972,10 @@ function App({ boot }: { boot: BootData }) {
      stall the slip was started from, when it was started from one. */
   const [verifyRequest, setVerifyRequest] = useState<{ stall?: Stall } | null>(null);
   const [verifyJob, setVerifyJob] = useState<{ slips: VerificationSlip[]; paper: PaperSize } | null>(null);
+  /* An applicant's Contract of Lease: the dialog that fills it in, then the
+     pages laid out for the printer while it prints. */
+  const [contractRequest, setContractRequest] = useState<Applicant | null>(null);
+  const [contractJob, setContractJob] = useState<{ contract: LeaseContract; pages: number[][]; paper: PaperSize } | null>(null);
 
   const requestPrint = (bill: UtilityBill) => setPrintRequest({ bills: [bill], single: true });
   /* A batch of different bills tiled onto sheets — one receipt each, no copy
@@ -2062,6 +2088,39 @@ function App({ boot }: { boot: BootData }) {
       document.body.classList.remove('printing');
     };
   }, [verifyJob]);
+
+  /* The logbook notes each contract printed, with the stall, rent and term it
+     was printed for, so a signed copy can be matched to what was issued. */
+  const confirmContract = (contract: LeaseContract, pages: number[][], paper: PaperSize) => {
+    const lessee = contract.lessee.trim() || 'a lessee to be written in';
+    const details = [
+      contract.stallNo.trim() && `stall ${contract.stallNo.trim()}`,
+      contract.monthlyRent > 0 && `${money(contract.monthlyRent)} a month`,
+      contract.termFrom && contract.termTo && `${longDate(contract.termFrom)} to ${longDate(contract.termTo)}`,
+    ].filter(Boolean).join(', ');
+    setState((p) => ({
+      ...p,
+      logs: [...p.logs, makeLog(p.logs, 'Announcement', `Contract of lease printed for ${lessee} (application ${contract.applicantId})${details ? ` — ${details}` : ''}.`)],
+    }));
+    setContractJob({ contract, pages, paper });
+    setContractRequest(null);
+    showToast(`Contract of lease for ${contract.lessee.trim() ? contractName(contract.lessee) : 'the applicant'} sent to print`);
+  };
+
+  /* Same two-step as a receipt; dropped when the print window closes. */
+  useEffect(() => {
+    if (!contractJob) return;
+    applyPrintPaper(contractJob.paper);
+    document.body.classList.add('printing');
+    const finish = () => setContractJob(null);
+    window.addEventListener('afterprint', finish);
+    const timer = window.setTimeout(() => window.print(), 80);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('afterprint', finish);
+      document.body.classList.remove('printing');
+    };
+  }, [contractJob]);
 
   const showToast = useCallback((message: string, ms = 3000) => {
     const id = ++toastSeq.current;
@@ -2334,21 +2393,31 @@ function App({ boot }: { boot: BootData }) {
   };
   const addLog = (l: LogEntry) => { setState((p) => ({ ...p, logs: [...p.logs, { ...l, recordedBy: userRef.current?.name ?? '' }] })); showToast('Log entry added'); closeModal(); };
 
-  const addTenant = (t: Tenant, checks?: Partial<StallChecks>) => {
+  /* True when the tenant was added, so a caller can go on to print their contract. */
+  const addTenant = (t: Tenant, checks?: Partial<StallChecks>): boolean => {
     if (state.tenants.some(existing => existing.stallId === t.stallId || (t.applicantId && existing.applicantId === t.applicantId)) || !state.stalls.some(s => s.id === t.stallId && s.status === 'Available')) {
       showToast('This applicant or stall already has a tenant. Choose an available stall.');
-      return;
+      return false;
     }
-    setState((p) => ({
-      ...p,
-      tenants: [...p.tenants, t],
-      applicants: p.applicants.map(a => a.id === t.applicantId ? { ...a, stallId: t.stallId } : a),
-      /* A rent typed apart from the section rate becomes the stall's own rate. */
-      stalls: p.stalls.map((s) => (s.id === t.stallId ? { ...s, tenant: t.name, status: 'Occupied' as StallStatus, lastInspection: s.lastInspection === '-' ? todayStr() : s.lastInspection, ownRent: ownRentFor(p.sectionRents, s.section, t.rent), ...(checks ?? {}) } : s)),
-      activities: withActivity(p.activities, 'groups', 'blue', t.name, ` added as tenant at stall ${t.stallId}.`),
-    }));
+    setState((p) => {
+      /* A tenant made from an application shares its 2x2 photo: one added
+         while creating the tenant goes back onto the application too. The
+         photo the application already had is left alone, and so is its
+         checklist, which the officer may have unticked on purpose. */
+      const photo = t.photo ?? '';
+      const fromApplication = p.applicants.find((a) => a.id === t.applicantId);
+      const newPhoto = !!photo && !!fromApplication && (fromApplication.photo ?? '') !== photo;
+      return {
+        ...p,
+        ...linkPhoto(p.applicants.map(a => a.id === t.applicantId ? { ...a, stallId: t.stallId } : a), [...p.tenants, t], newPhoto ? t.applicantId : undefined, photo),
+        /* A rent typed apart from the section rate becomes the stall's own rate. */
+        stalls: p.stalls.map((s) => (s.id === t.stallId ? { ...s, tenant: t.name, status: 'Occupied' as StallStatus, lastInspection: s.lastInspection === '-' ? todayStr() : s.lastInspection, ownRent: ownRentFor(p.sectionRents, s.section, t.rent), ...(checks ?? {}) } : s)),
+        activities: withActivity(p.activities, 'groups', 'blue', t.name, ` added as tenant at stall ${t.stallId}.`),
+      };
+    });
     showToast(`Tenant ${t.name} added successfully`);
     closeModal();
+    return true;
   };
 
   const addBill = (bill: UtilityBill) => {
@@ -2456,12 +2525,17 @@ function App({ boot }: { boot: BootData }) {
       name: updated.name, phone: updated.phone, stallId: target.stall.id,
       section: target.stall.section, rent: rentForStall(target.stall.id, state.stalls) || monthlyRentForSection(target.stall.section, state.stalls),
       status: 'Active', barangay: '', keepers: [], meters: { Electricity: '', Water: '' },
-      rentDueDay: DEFAULT_RENT_DUE_DAY, rentPayments: {},
+      rentDueDay: DEFAULT_RENT_DUE_DAY, rentPayments: {}, photo: updated.photo ?? '',
     } : undefined;
+    /* A new or changed photo follows the applicant onto their tenant record.
+       The application's own checklist is left exactly as the form saved it. */
+    const photo = updated.photo ?? '';
+    const photoChanged = (state.applicants.find((a) => a.id === updated.id)?.photo ?? '') !== photo;
     setState((p) => ({
       ...p,
       applicants: p.applicants.map((a) => (a.id === updated.id ? updated : a)),
-      tenants: newTenant ? [...p.tenants, newTenant] : p.tenants,
+      tenants: (newTenant ? [...p.tenants, newTenant] : p.tenants)
+        .map((t) => (photoChanged && t.applicantId === updated.id ? { ...t, photo } : t)),
       stalls: applyPermitFromApplicant(p.stalls, updated).map(s => newTenant?.stallId === s.id ? { ...s, tenant: newTenant.name, status: 'Occupied' as StallStatus } : s),
       ...(log
         ? {
@@ -2534,13 +2608,21 @@ function App({ boot }: { boot: BootData }) {
       const rentChanged = !!previous && previous.rent !== updated.rent;
       const newStall = p.stalls.find((s) => s.id === updated.stallId);
       const saved = movedStall && !rentChanged && newStall ? { ...updated, rent: stallRent(p.sectionRents, newStall) } : updated;
+      const photoBefore = previous?.photo ?? '';
+      const photoAfter = saved.photo ?? '';
+      const photoChanged = !!previous && photoBefore !== photoAfter;
       const changes = [
         loggedFrom && loggedFrom.rent !== saved.rent ? `monthly rent ${money(loggedFrom.rent)} → ${money(saved.rent)}` : '',
         newStall && checks ? checksNote(newStall, checks) : '',
+        photoChanged ? `2x2 photo ${!photoAfter ? 'removed' : photoBefore ? 'changed' : 'added'}${saved.applicantId ? ` (also on application ${saved.applicantId})` : ''}` : '',
       ].filter(Boolean);
+      const tenants = p.tenants.map((t) => (t.id === updated.id ? saved : t));
+      /* The same photo shows on the application this tenant came from. */
+      const linked = photoChanged && saved.applicantId ? linkPhoto(p.applicants, tenants, saved.applicantId, photoAfter) : { applicants: p.applicants, tenants };
       return {
         ...p,
-        tenants: p.tenants.map((t) => (t.id === updated.id ? saved : t)),
+        tenants: linked.tenants,
+        applicants: linked.applicants,
         stalls: p.stalls.map((s) => {
           if (movedStall && s.id === oldStallId) return { ...s, tenant: 'Vacant', status: 'Available' as StallStatus, lca: false };
           if (s.id === updated.stallId) return { ...s, tenant: updated.name, status: 'Occupied' as StallStatus, lastInspection: s.lastInspection === '-' ? todayStr() : s.lastInspection, ...(rentChanged ? { ownRent: ownRentFor(p.sectionRents, s.section, saved.rent) } : {}), ...(checks ?? {}) };
@@ -2919,7 +3001,7 @@ function App({ boot }: { boot: BootData }) {
       {modal.type === 'add-stall' && <Modal title="Add New Stall" onClose={closeModal}><AddStallForm existingIds={state.stalls.map(s => s.id)} onSubmit={addStall} onCancel={closeModal} /></Modal>}
       {modal.type === 'add-applicant' && <Modal title="Add New Applicant" wide onClose={closeModal}><AddApplicantForm existingIds={state.applicants.map(a => a.id)} stalls={state.stalls} tenants={state.tenants} applicants={state.applicants} onSubmit={addApplicant} onCancel={closeModal} /></Modal>}
       {modal.type === 'add-tenant' && <Modal title="Add New Tenant" wide onClose={closeModal}><AddTenantForm existingIds={state.tenants.map(t => t.id)} stalls={state.stalls} tenants={state.tenants} onSubmit={addTenant} onCancel={closeModal} /></Modal>}
-      {modal.type === 'assign-stall' && <Modal title="Assign Stall & Create Tenant" wide onClose={closeModal}><AssignStallForm applicant={modal.data as Applicant} stalls={state.stalls} tenants={state.tenants} onSubmit={addTenant} onSkip={closeModal} /></Modal>}
+      {modal.type === 'assign-stall' && <Modal title="Assign Stall & Create Tenant" wide onClose={closeModal}><AssignStallForm applicant={modal.data as Applicant} stalls={state.stalls} tenants={state.tenants} onSubmit={(t, checks, printContract) => { if (addTenant(t, checks) && printContract) setContractRequest(modal.data as Applicant); }} onSkip={closeModal} /></Modal>}
       {modal.type === 'add-log' && <Modal title="Add Log Entry" onClose={closeModal}><AddLogForm existingIds={state.logs.map(l => l.id)} onSubmit={addLog} onCancel={closeModal} /></Modal>}
       {modal.type === 'add-officer' && <Modal title="Add Officer" subtitle="A seat in Market Officers." wide onClose={closeModal}><OfficerForm officers={state.officers} onSubmit={addOfficer} onCancel={closeModal} /></Modal>}
       {modal.type === 'edit-officer' && <Modal title="Edit Officer" subtitle="Update the seat, who holds it, and where it sits on the board." wide onClose={closeModal}><OfficerForm officers={state.officers} officer={liveOfficer(modal.data as Officer)} onSubmit={updateOfficer} onCancel={closeModal} /></Modal>}
@@ -2929,9 +3011,9 @@ function App({ boot }: { boot: BootData }) {
       {modal.type === 'edit-violation' && <Modal title="Edit Violation" wide onClose={closeModal}><ViolationEditForm violation={modal.data as Violation} current={liveViolation(modal.data as Violation)} tenants={state.tenants} onSave={updateViolation} onClose={closeModal} /></Modal>}
       {modal.type === 'view-stall' && <Modal title="Stall Details" sheet onClose={closeModal}><StallDetailView stall={liveStall(modal.data as Stall)} occupant={state.tenants.find((t) => t.stallId === (modal.data as Stall).id)} bills={state.utilities.filter((b) => b.stallId === (modal.data as Stall).id)} onEdit={() => setModal({ type: 'edit-stall', data: modal.data })} onVerify={() => { const s = liveStall(modal.data as Stall); closeModal(); setVerifyRequest({ stall: s }); }} onClose={closeModal} /></Modal>}
       {modal.type === 'edit-stall' && <Modal title="Edit Stall Details" wide onClose={closeModal}><StallEditForm existingIds={state.stalls.map((s) => s.id)} stall={liveStall(modal.data as Stall)} occupant={state.tenants.find((t) => t.stallId === (modal.data as Stall).id)} bills={state.utilities.filter((b) => b.stallId === (modal.data as Stall).id)} onSave={updateStall} onClose={closeModal} /></Modal>}
-      {modal.type === 'view-applicant' && <Modal title="Applicant Details" sheet onClose={closeModal}><ApplicantDetailView applicant={liveApplicant(modal.data as Applicant)} onReview={() => setModal({ type: 'edit-applicant', data: modal.data })} onClose={closeModal} /></Modal>}
+      {modal.type === 'view-applicant' && <Modal title="Applicant Details" sheet onClose={closeModal}><ApplicantDetailView applicant={liveApplicant(modal.data as Applicant)} onReview={() => setModal({ type: 'edit-applicant', data: modal.data })} onPrintContract={() => setContractRequest(modal.data as Applicant)} onClose={closeModal} /></Modal>}
       {modal.type === 'edit-applicant' && <Modal title="Review Applicant" wide onClose={closeModal}><ApplicantReviewForm applicant={modal.data as Applicant} current={liveApplicant(modal.data as Applicant)} onSave={updateApplicant} onClose={closeModal} /></Modal>}
-      {modal.type === 'view-tenant' && <Modal title="Tenant Details" sheet onClose={closeModal}><TenantDetailView tenant={liveTenant(modal.data as Tenant)} stall={state.stalls.find((s) => s.id === liveTenant(modal.data as Tenant).stallId)} violations={violationsOf(state.violations, liveTenant(modal.data as Tenant).name)} bills={state.utilities.filter((b) => b.tenantId === (modal.data as Tenant).id || b.stallId === (modal.data as Tenant).stallId)} onSetRentPaid={setRentPaid} onEdit={() => setModal({ type: 'edit-tenant', data: modal.data })} onClose={closeModal} /></Modal>}
+      {modal.type === 'view-tenant' && <Modal title="Tenant Details" sheet onClose={closeModal}><TenantDetailView tenant={liveTenant(modal.data as Tenant)} stall={state.stalls.find((s) => s.id === liveTenant(modal.data as Tenant).stallId)} violations={violationsOf(state.violations, liveTenant(modal.data as Tenant).name)} bills={billsOfTenant(state.utilities, liveTenant(modal.data as Tenant))} onEdit={() => setModal({ type: 'edit-tenant', data: modal.data })} onClose={closeModal} /></Modal>}
       {modal.type === 'edit-tenant' && <Modal title="Edit Tenant Details" wide onClose={closeModal}><TenantEditForm tenant={modal.data as Tenant} current={liveTenant(modal.data as Tenant)} tenants={state.tenants} stalls={state.stalls} onSave={updateTenant} onClose={closeModal} /></Modal>}
       {modal.type === 'view-bill' && <Modal title="Utility Bill Details" sheet onClose={closeModal}><BillDetailView bill={liveBill(modal.data as UtilityBill)} onEdit={() => setModal({ type: 'edit-bill', data: modal.data })} onToggleStatus={toggleBillStatus} onPrint={requestPrint} onClose={closeModal} /></Modal>}
       {modal.type === 'edit-bill' && <Modal title="Edit Bill Details" subtitle="Who the bill is made out to, when it falls due, and its notes." onClose={closeModal}><BillEditForm bill={liveBill(modal.data as UtilityBill)} tenants={state.tenants} onSave={updateBill} onClose={() => setModal({ type: 'view-bill', data: modal.data })} /></Modal>}
@@ -2952,7 +3034,7 @@ function App({ boot }: { boot: BootData }) {
       })()}
       {modal.type === 'confirm-delete-tenant' && (() => {
         const tenant = modal.data as Tenant;
-        const bills = state.utilities.filter((b) => b.tenantId === tenant.id || b.stallId === tenant.stallId);
+        const bills = billsOfTenant(state.utilities, tenant);
         const unpaid = bills.filter((b) => b.status === 'Unpaid');
         const hasStall = tenant.stallId && tenant.stallId !== '—';
         return <ConfirmDialog icon="person_remove" iconStyle="danger" title={`Remove tenant ${tenant.name}?`}
@@ -3027,6 +3109,13 @@ function App({ boot }: { boot: BootData }) {
         />
       )}
       {verifyJob && <div className="print-area"><VerificationSheets slips={verifyJob.slips} /></div>}
+      {contractRequest && (
+        <LeaseContractPrintDialog
+          applicant={liveApplicant(contractRequest)} tenants={state.tenants} stalls={state.stalls} officers={state.officers}
+          onConfirm={confirmContract} onCancel={() => setContractRequest(null)}
+        />
+      )}
+      {contractJob && <div className="print-area"><LeaseContractPages contract={contractJob.contract} pages={contractJob.pages} /></div>}
 
       {modal.type === 'confirm-delete-bill' && <ConfirmDialog icon="delete" iconStyle="danger" title="Delete this bill?" description={`Bill ${(modal.data as UtilityBill).id} for stall ${(modal.data as UtilityBill).stallId} will be removed from the records. This cannot be undone; the logbook will keep a note of the bill and who deleted it.`} confirmLabel="Delete Bill" confirmDanger onConfirm={() => deleteBill((modal.data as UtilityBill).id)} onCancel={closeModal} />}
 
@@ -3402,7 +3491,7 @@ function ApplicantManagementPage({ applicants, pendingApplicants, incompleteAppl
                 const done = submittedCount(a);
                 return (
                   <tr key={a.id}>
-                    <td><div className="applicant-cell"><div className={`avatar-initials ${getAvatarColor(i)}`}>{getInitials(a.name)}</div><div className="applicant-info"><div className="name">{a.name}</div><div className="phone">{formatPhone(a.phone)}</div></div></div></td><td className="no-wrap">{a.stallId || '—'}</td>
+                    <td><div className="applicant-cell"><div className={`avatar-initials ${getAvatarColor(i)}${a.photo ? ' has-photo' : ''}`}>{a.photo ? <img src={a.photo} alt="" /> : getInitials(a.name)}</div><div className="applicant-info"><div className="name">{a.name}</div><div className="phone">{formatPhone(a.phone)}</div></div></div></td><td className="no-wrap">{a.stallId || '—'}</td>
                     <td>{a.dateApplied}</td>
                     <td>
                       <div className="req-marks" title={REQUIREMENTS.map((r) => `${a.requirements.includes(r) ? '✓' : '✗'} ${r}`).join('\n')}>
@@ -5640,7 +5729,15 @@ export function AddApplicantForm({ existingIds, stalls, tenants, applicants, onS
   const [section, setSection] = useState(SECTIONS[0]);
   const [stallId, setStallId] = useState('');
   const [requirements, setRequirements] = useState<string[]>([]);
+  const [photo, setPhoto] = useState('');
   const [error, setError] = useState('');
+
+  /* Uploading the photo is handing in the 2x2 requirement, so it ticks it. */
+  const choosePhoto = (next: string) => {
+    setError('');
+    setPhoto(next);
+    if (next) setRequirements((r) => (r.includes(ID_PHOTO_REQUIREMENT) ? r : [...r, ID_PHOTO_REQUIREMENT]));
+  };
 
   /* Offerable means the office marked it Available and no tenant record holds
      it. An existing application naming the stall does not withhold it — the
@@ -5677,11 +5774,13 @@ export function AddApplicantForm({ existingIds, stalls, tenants, applicants, onS
       status: deriveStatus('Incomplete', requirements),
       dateApplied: todayStr(),
       requirements,
+      photo,
     });
   };
 
   return (
     <div className="form-grid">
+      <IdPhotoField photo={photo} name={name.trim() || 'the applicant'} onChange={choosePhoto} />
       <div className="form-row">
         <div className="form-group"><label className="form-label">Full Name *</label><input className="form-input" placeholder="e.g. Juan Santos" value={name} onChange={(e) => { setName(e.target.value); setError(''); }} /></div>
         <div className="form-group">
@@ -5718,7 +5817,7 @@ export function AddApplicantForm({ existingIds, stalls, tenants, applicants, onS
   );
 }
 
-function AssignStallForm({ applicant, stalls, tenants, onSubmit, onSkip }: { applicant: Applicant; stalls: Stall[]; tenants: Tenant[]; onSubmit: (t: Tenant, checks?: Partial<StallChecks>) => void; onSkip: () => void }) {
+function AssignStallForm({ applicant, stalls, tenants, onSubmit, onSkip }: { applicant: Applicant; stalls: Stall[]; tenants: Tenant[]; onSubmit: (t: Tenant, checks?: Partial<StallChecks>, printContract?: boolean) => void; onSkip: () => void }) {
   const takenStalls = useMemo(() => new Set(tenants.map((t) => t.stallId)), [tenants]);
   const vacantStalls = useMemo(
     () => stalls.filter((s) => s.status === 'Available' && !takenStalls.has(s.id)),
@@ -5740,6 +5839,8 @@ function AssignStallForm({ applicant, stalls, tenants, onSubmit, onSkip }: { app
   /* LCA and BP for the stall being assigned; null until ticked or unticked. */
   const [lca, setLca] = useState<boolean | null>(null);
   const [bp, setBp] = useState<boolean | null>(null);
+  /* The application's 2x2 photo carries over; one added here goes back onto it. */
+  const [photo, setPhoto] = useState(applicant.photo ?? '');
   const [error, setError] = useState('');
 
   const duplicate = tenants.find((t) => t.name.trim().toLowerCase() === name.trim().toLowerCase());
@@ -5764,7 +5865,9 @@ function AssignStallForm({ applicant, stalls, tenants, onSubmit, onSkip }: { app
     if (scheduled > 0) setRent(scheduled);
   };
 
-  const handleSubmit = () => {
+  /* With `printContract`, the tenant record is made and the Contract of Lease
+     opens to print, for the stall and rent just settled here. */
+  const handleSubmit = (printContract = false) => {
     if (!name.trim()) { setError('Tenant name is required.'); return; }
     if (!stallId) { setError('Select a stall to assign, or skip for now.'); return; }
     const badPhone = phoneProblem(phone);
@@ -5780,11 +5883,12 @@ function AssignStallForm({ applicant, stalls, tenants, onSubmit, onSkip }: { app
       rent,
       status,
       applicantId: applicant.id,
+      photo,
       /* Meters are read off the stall later; rent starts unpaid for the month. */
       meters: { Electricity: '', Water: '' },
       rentDueDay: DEFAULT_RENT_DUE_DAY,
       rentPayments: {},
-    }, checksFor(stalls.find((s) => s.id === stallId), lca, bp));
+    }, checksFor(stalls.find((s) => s.id === stallId), lca, bp), printContract);
   };
   const chosen = stalls.find((s) => s.id === stallId);
 
@@ -5818,6 +5922,13 @@ function AssignStallForm({ applicant, stalls, tenants, onSubmit, onSkip }: { app
             </div>
           </div>
 
+          <IdPhotoField
+            photo={photo}
+            name={name}
+            removable={false}
+            onChange={(p) => { setPhoto(p); setError(''); }}
+          />
+
           <div className="form-row">
             <div className="form-group"><label className="form-label">Tenant Name *</label><input className="form-input" value={name} onChange={(e) => { setName(e.target.value); setError(''); }} /></div>
             <div className="form-group"><label className="form-label">Mobile Number</label><PhoneInput value={phone} onChange={(v) => { setPhone(v); setError(''); }} /></div>
@@ -5841,7 +5952,12 @@ function AssignStallForm({ applicant, stalls, tenants, onSubmit, onSkip }: { app
 
       <div className="modal-footer" style={{ padding: 0, borderTop: 'none', justifyContent: 'space-between' }}>
         <button className="btn-outline" onClick={onSkip}>Skip for now</button>
-        {vacantStalls.length > 0 && <button className="btn-primary" onClick={handleSubmit}><span className="material-symbols-outlined">how_to_reg</span>Create Tenant Record</button>}
+        {vacantStalls.length > 0 && (
+          <div className="modal-footer-group">
+            <button className="btn-outline" onClick={() => handleSubmit(true)}><span className="material-symbols-outlined">contract</span>Create &amp; Print Contract</button>
+            <button className="btn-primary" onClick={() => handleSubmit()}><span className="material-symbols-outlined">how_to_reg</span>Create Tenant Record</button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -5861,6 +5977,7 @@ function AddTenantForm({ existingIds, stalls, tenants, onSubmit, onCancel }: { e
   const [keeperDrafts, setKeeperDrafts] = useState<KeeperDraft[]>([]);
   const [lca, setLca] = useState<boolean | null>(null);
   const [bp, setBp] = useState<boolean | null>(null);
+  const [photo, setPhoto] = useState('');
   const [error, setError] = useState('');
 
   /* The section and the rent follow the stall, as Section 43 sets the rent
@@ -5890,7 +6007,7 @@ function AddTenantForm({ existingIds, stalls, tenants, onSubmit, onCancel }: { e
     if (problem) { setError(problem); return; }
     onSubmit({
       id: nextId('TEN', existingIds), name: name.trim(), phone: phone.trim() || '—', barangay: barangay.trim(),
-      stallId: trimmedStall || '—', section, rent, status,
+      stallId: trimmedStall || '—', section, rent, status, photo,
       keepers: resolveKeepers(keeperDrafts),
       meters: { Electricity: electricMeter.trim(), Water: waterMeter.trim() },
       rentDueDay: clampDueDay(rentDueDay),
@@ -5901,6 +6018,7 @@ function AddTenantForm({ existingIds, stalls, tenants, onSubmit, onCancel }: { e
 
   return (
     <div className="form-grid">
+      <IdPhotoField photo={photo} name={name.trim() ? registerName(name) : 'the new tenant'} onChange={(p) => { setPhoto(p); setError(''); }} />
       <div className="form-row">
         <div className="form-group"><label className="form-label" htmlFor="tenant-name">Tenant Name *</label><input id="tenant-name" className="form-input" placeholder="Surname, Given names" value={name} onChange={(e) => { setName(e.target.value); setError(''); }} aria-describedby="tenant-name-hint" /><span id="tenant-name-hint" className="form-hint">{name.trim() ? `Tenant Records will list this as ${registerName(name)}.` : 'Write the surname first, then a comma — e.g. Redona, Narcisa.'}</span></div>
         <div className="form-group">
@@ -6236,7 +6354,7 @@ export function StallEditForm({ stall, occupant, bills, existingIds, onSave, onC
   </>);
 }
 
-function ApplicantDetailView({ applicant, onReview, onClose }: { applicant: Applicant; onReview: () => void; onClose: () => void }) {
+function ApplicantDetailView({ applicant, onReview, onPrintContract, onClose }: { applicant: Applicant; onReview: () => void; onPrintContract: () => void; onClose: () => void }) {
   const missing = REQUIREMENTS.filter((r) => !applicant.requirements.includes(r));
 
   return (<>
@@ -6246,6 +6364,9 @@ function ApplicantDetailView({ applicant, onReview, onClose }: { applicant: Appl
       badge={<StatusBadge status={applicant.status} />}
     >
       <RecordSection title="Applicant Particulars" icon="badge">
+        <div className="record-photo">
+          <IdPhotoFrame photo={applicant.photo} name={applicant.name} />
+        </div>
         <div className="record-grid">
           <RecordRow label="Full Name" value={applicant.name} />
           <RecordRow label="Contact Number" value={formatPhone(applicant.phone)} />
@@ -6273,6 +6394,7 @@ function ApplicantDetailView({ applicant, onReview, onClose }: { applicant: Appl
 
     <div className="modal-footer" style={{ padding: '16px 0 0', borderTop: 'none', justifyContent: 'flex-end' }}>
       <button className="btn-outline" onClick={onClose}>Close</button>
+      <button className="btn-outline" onClick={onPrintContract}><span className="material-symbols-outlined">contract</span>Print Contract</button>
       <button className="btn-primary" onClick={onReview}><span className="material-symbols-outlined">fact_check</span>Review Application</button>
     </div>
   </>);
@@ -6288,7 +6410,17 @@ function ApplicantReviewForm({ applicant, current, onSave, onClose }: { applican
      can be ticked and un-ticked freely before any of it is committed. */
   const [requirements, setRequirements] = useState<string[]>(() => [...current.requirements]);
   const reqsChanged = REQUIREMENTS.some((r) => requirements.includes(r) !== current.requirements.includes(r));
-  const dirty = !!(name.trim() || phone.trim() || status || reqsChanged);
+  const [photo, setPhoto] = useState(current.photo ?? '');
+  const photoChanged = photo !== (current.photo ?? '');
+  const dirty = !!(name.trim() || phone.trim() || status || reqsChanged || photoChanged);
+
+  /* A photo uploaded here is the 2x2 requirement handed in, so it ticks the
+     box in the draft, where it can still be unticked before saving. */
+  const choosePhoto = (next: string) => {
+    form.clearError();
+    setPhoto(next);
+    if (next) setRequirements((r) => (r.includes(ID_PHOTO_REQUIREMENT) ? r : [...r, ID_PHOTO_REQUIREMENT]));
+  };
 
   const merged = (overrideStatus?: ApplicantStatus): Applicant => {
     const base = status || current.status;
@@ -6297,6 +6429,7 @@ function ApplicantReviewForm({ applicant, current, onSave, onClose }: { applican
       name: keepText(name, current.name),
       phone: keepText(phone, current.phone) || '—',
       requirements,
+      photo,
       /* A tick that completes or breaks the checklist moves the standing with
          it, unless the officer chose a status explicitly. */
       status: overrideStatus ?? (reqsChanged && !status ? deriveStatus(base, requirements) : base),
@@ -6324,6 +6457,11 @@ function ApplicantReviewForm({ applicant, current, onSave, onClose }: { applican
   return (<>
     <div className="form-grid">
       <SaveNote error={form.error} />
+      <IdPhotoField
+        photo={photo}
+        name={current.name}
+        onChange={choosePhoto}
+      />
       <div className="form-row">
         <div className="form-group"><label className="form-label">Applicant ID</label><input className="form-input" value={current.id} disabled /></div>
         <div className="form-group"><label className="form-label">Date Applied</label><input className="form-input" value={current.dateApplied} disabled /></div>
@@ -6419,88 +6557,264 @@ function RecordNote({ children }: { children: ReactNode }) {
   return <p className="record-note">{children}</p>;
 }
 
-export function TenantDetailView({ tenant, stall, bills, violations, onSetRentPaid, onEdit, onClose }: { tenant: Tenant; stall?: Stall; bills: UtilityBill[]; violations: Violation[]; onSetRentPaid: (tenantId: string, period: string, paid: boolean) => void; onEdit: () => void; onClose: () => void }) {
-  const utilitiesBilled = bills.reduce((sum, b) => sum + b.amount, 0);
+/* ============================================================
+   Tenant Details — the formal tenant record
+   ============================================================
+
+   A document, not a form. Everything the office keeps on one tenancy sits on
+   one sheet, in the order it is read across the counter, and nothing on it can
+   be changed: every change goes through Edit Details, and rent is marked paid
+   from the Tenant Records register. */
+
+type RecordField = { label: string; value?: string; node?: ReactNode; wide?: boolean };
+
+/* Boxed fields, as on a printed form: the label small at the top of its box,
+   the entry beneath it. A blank entry says so rather than leaving a gap. */
+function TenantRecordFields({ fields }: { fields: RecordField[] }) {
+  return (
+    <dl className="tr-fields">
+      {fields.map((f) => {
+        const text = f.value && f.value.trim() && f.value.trim() !== '\u2014' ? f.value.trim() : '';
+        return (
+          <div className={`tr-field${f.wide ? ' wide' : ''}`} key={f.label}>
+            <dt>{f.label}</dt>
+            <dd className={f.node || text ? undefined : 'empty'}>{f.node ?? (text || 'Not on record')}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function TenantRecordSection({ no, title, aside, tone, children }: { no: number; title: string; aside?: string; tone?: 'good' | 'bad'; children: ReactNode }) {
+  return (
+    <section className="tr-section" aria-labelledby={`tr-section-${no}`}>
+      <header className="tr-section-head">
+        <h4 id={`tr-section-${no}`}><span className="tr-section-no">{no}</span>{title}</h4>
+        {aside && <span className={`tr-section-aside${tone ? ` ${tone}` : ''}`}>{aside}</span>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/* A history table on the record, or a line saying there is nothing to list.
+   Columns named in `num` hold figures and are set flush right. */
+function TenantRecordTable({ head, num = [], empty, children, foot }: { head: string[]; num?: string[]; empty: string; children: ReactNode[]; foot?: ReactNode }) {
+  if (children.length === 0) return <p className="tr-empty">{empty}</p>;
+  return (
+    <div className="tr-table-wrap">
+      <table className="tr-table">
+        <thead><tr>{head.map((h) => <th key={h} scope="col" className={num.includes(h) ? 'num' : undefined}>{h}</th>)}</tr></thead>
+        <tbody>{children}</tbody>
+        {foot && <tfoot>{foot}</tfoot>}
+      </table>
+    </div>
+  );
+}
+
+const RECORD_ROWS_SHOWN = 12;
+
+export function TenantDetailView({ tenant, stall, bills, violations, onEdit, onClose }: { tenant: Tenant; stall?: Stall; bills: UtilityBill[]; violations: Violation[]; onEdit: () => void; onClose: () => void }) {
+  const name = registerName(tenant.name);
+  const hasStall = !!tenant.stallId && tenant.stallId !== '\u2014';
   const period = currentPeriod();
   const rentStatus = rentStatusOf(tenant, period);
   const paid = rentStatus === 'Paid';
   const payment = rentPaymentFor(tenant, period);
   const late = rentDaysLate(tenant, period);
+  const quote = rentQuoteToday(tenant, period);
   const collected = rentTotalPaid(tenant);
+  const payments = rentPaymentHistory(tenant);
+
+  const sortedBills = [...bills].sort((a, b) => b.period.localeCompare(a.period) || b.id.localeCompare(a.id));
+  const unpaidUtilities = sortedBills.filter((b) => b.status === 'Unpaid').reduce((s, b) => s + b.amount, 0);
+  const sortedViolations = [...violations].sort((a, b) =>
+    (a.status === 'Open' ? 0 : 1) - (b.status === 'Open' ? 0 : 1) || b.dateRecorded.localeCompare(a.dateRecorded) || b.id.localeCompare(a.id));
+  const openViolations = sortedViolations.filter((v) => v.status === 'Open');
+  const openPoints = openViolations.reduce((s, v) => s + v.points, 0);
+
+  const yesNo = (on: boolean, yes: string, no: string, unknown?: boolean) => (
+    <span className="tr-check">{unknown ? <><Tick on={false} unknown /> Not recorded</> : <><Tick on={on} /> {on ? yes : no}</>}</span>
+  );
 
   return (<>
-    <RecordSheet
-      title={registerName(tenant.name)}
-      subtitle={`${tenant.stallId && tenant.stallId !== '—' ? `Stall ${tenant.stallId} \u00b7 ` : ''}${tenant.section}${tenant.applicantId ? ` \u00b7 From Application ${tenant.applicantId}` : ''}`}
-      badge={<TenantStatusBadge status={tenant.status} />}
-    >
-      <RecordSection title="Tenant Particulars" icon="badge">
-        <div className="record-grid">
-          <RecordRow label="Full Name" value={registerName(tenant.name)} />
-          <RecordRow label="Contact Number" value={formatPhone(tenant.phone)} />
-          <RecordRow label="Barangay" value={tenant.barangay} />
-          <RecordRow label="Stall Assignment" value={tenant.stallId} />
-          <RecordRow label="Market Section" value={tenant.section} />
-          <ChecksRecord stall={stall} />
+    <article className="tenant-record" aria-label={`Tenant record of ${name}`}>
+      <header className="tr-masthead">
+        <img className="tr-seal" src="./logo.jpg" alt="" />
+        <div className="tr-office">
+          <span className="tr-office-lgu">Municipality of Tanauan, Leyte</span>
+          <span className="tr-office-name">Public Market Office</span>
+          <span className="tr-office-doc">Tenant Record</span>
         </div>
-      </RecordSection>
-
-      <RecordSection title={tenant.keepers.length > 1 ? `Stallkeepers (${tenant.keepers.length})` : 'Stallkeeper Information'} icon="storefront">
-        <StallkeeperRecord keepers={tenant.keepers} emptyText="No stallkeeper has been registered for this tenant." />
-      </RecordSection>
-
-      <RecordSection title="Utility Meters" icon="speed">
-        <div className="record-grid">
-          <RecordRow label="Electricity Meter No." value={tenant.meters.Electricity} />
-          <RecordRow label="Water Meter No." value={tenant.meters.Water} />
+        <div className="tr-number">
+          <span>Tenant No.</span>
+          <strong>{tenant.id}</strong>
         </div>
-      </RecordSection>
+      </header>
 
-      <RecordSection title="Rent Account" icon="payments">
-        <div className="record-grid">
-          <RecordRow label="Monthly Rent" value={money(tenant.rent)} />
-          {stall && <RecordRow label="Rent Basis" value={rentBasis(stall)} />}
-          <RecordRow label="Falls Due" value={`Day ${clampDueDay(tenant.rentDueDay)} of each month`} />
-          <RecordRow label={`${formatPeriod(period)} Rent`} node={<RentStatusBadge status={rentStatus} />} />
-          <RecordRow
-            label={paid ? 'Date Paid' : 'Due Date'}
-            value={paid ? (payment?.paidOn ? formatIsoDate(payment.paidOn) : '') : formatIsoDate(rentDueIso(tenant, period))}
-          />
-          {paid && payment && payment.discount > 0 && (<>
-            <RecordRow label={`Early-Payment Discount (${EARLY_RENT_DISCOUNT_PCT}%)`} value={`−${money(payment.discount)}`} />
-            <RecordRow label="Amount Collected" value={money(payment.amount)} />
-          </>)}
+      <section className="tr-identity" aria-label="Tenant">
+        <IdPhotoFrame photo={tenant.photo} name={name} />
+        <div className="tr-identity-main">
+          <h3 className="tr-name">{name}</h3>
+          <p className="tr-post">{hasStall ? `Stall ${tenant.stallId} \u00b7 ${tenant.section} Section` : `No stall assigned \u00b7 ${tenant.section} Section`}</p>
+          <ul className="tr-identity-meta">
+            <li><span className="material-symbols-outlined" aria-hidden="true">call</span>{tenant.phone && tenant.phone !== '\u2014' ? formatPhone(tenant.phone) : 'No contact number'}</li>
+            <li><span className="material-symbols-outlined" aria-hidden="true">location_on</span>{tenant.barangay || 'Barangay not recorded'}</li>
+            <li><span className="material-symbols-outlined" aria-hidden="true">description</span>{tenant.applicantId ? `From Application ${tenant.applicantId}` : 'Added directly, no application'}</li>
+          </ul>
         </div>
+        <div className="tr-standing">
+          <span>Tenancy Status</span>
+          <TenantStatusBadge status={tenant.status} />
+        </div>
+      </section>
+
+      <div className="tr-figures">
+        <div className="tr-figure"><span>Monthly Rent</span><strong>{money(tenant.rent)}</strong></div>
+        <div className="tr-figure"><span>{formatPeriod(period)}</span><strong><RentStatusBadge status={rentStatus} /></strong></div>
+        <div className="tr-figure"><span>Rent Collected</span><strong>{money(collected)}</strong></div>
+        <div className="tr-figure"><span>Unpaid Utilities</span><strong className={unpaidUtilities > 0 ? 'bad' : undefined}>{money(unpaidUtilities)}</strong></div>
+        <div className="tr-figure"><span>Open Violations</span><strong className={openViolations.length > 0 ? 'bad' : undefined}>{openViolations.length}</strong></div>
+      </div>
+
+      <TenantRecordSection no={1} title="Personal Information">
+        <TenantRecordFields fields={[
+          { label: 'Full Name', value: name },
+          { label: 'Contact Number', value: formatPhone(tenant.phone) },
+          { label: 'Barangay', value: tenant.barangay },
+          { label: 'Tenant No.', value: tenant.id },
+          { label: 'Application No.', value: tenant.applicantId ?? 'None \u2014 added directly' },
+          { label: 'Tenancy Status', value: tenant.status },
+        ]} />
+      </TenantRecordSection>
+
+      <TenantRecordSection no={2} title="Stall Assignment">
+        <TenantRecordFields fields={[
+          { label: 'Stall No.', value: hasStall ? tenant.stallId : '' },
+          { label: 'Market Section', value: tenant.section },
+          { label: 'Lease of Contract Agreement (LCA)', node: stall ? yesNo(stall.lca, 'Signed', 'Not signed') : undefined },
+          { label: 'Business Permit (BP)', node: stall ? yesNo(stall.permit === 'With BP', 'On file', 'Not on file', stall.permit === 'Not Recorded') : undefined },
+        ]} />
+      </TenantRecordSection>
+
+      <TenantRecordSection no={3} title="Rent Account">
+        <TenantRecordFields fields={[
+          { label: 'Monthly Rent', value: money(tenant.rent) },
+          { label: 'Rent Basis', value: stall ? rentBasis(stall) : '' },
+          { label: 'Falls Due', value: `Day ${clampDueDay(tenant.rentDueDay)} of each month` },
+          { label: `${formatPeriod(period)} Rent`, node: <RentStatusBadge status={rentStatus} /> },
+          paid
+            ? { label: 'Date Paid', value: payment?.paidOn ? formatIsoDate(payment.paidOn) : '' }
+            : { label: 'Due Date', value: formatIsoDate(rentDueIso(tenant, period)) },
+          paid && payment && payment.discount > 0
+            ? { label: 'Amount Collected', value: `${money(payment.amount)} (less ${money(payment.discount)} early-payment discount)` }
+            : { label: 'Rent Collected to Date', value: money(collected) },
+        ]} />
         {paid && payment && payment.discount > 0 && (
-          <RecordNote>Settled on {formatIsoDate(payment.paidOn)}, on or before the due date, so {EARLY_RENT_DISCOUNT_PCT}% of the {money(tenant.rent)} monthly rent was taken off. {money(payment.amount)} was collected.</RecordNote>
+          <p className="tr-note">Settled on {formatIsoDate(payment.paidOn)}, on or before the due date, so {EARLY_RENT_DISCOUNT_PCT}% of the {money(tenant.rent)} monthly rent was taken off.</p>
         )}
-        {!paid && rentQuoteToday(tenant, period).early && (
-          <RecordNote>Settled today, this month qualifies for the {EARLY_RENT_DISCOUNT_PCT}% early-payment discount: {money(rentQuoteToday(tenant, period).payable)} instead of {money(tenant.rent)}. The discount is lost after {formatIsoDate(rentDueIso(tenant, period))}.</RecordNote>
+        {!paid && quote.early && (
+          <p className="tr-note">Settled today, this month qualifies for the {EARLY_RENT_DISCOUNT_PCT}% early-payment discount: {money(quote.payable)} instead of {money(tenant.rent)}. The discount is lost after {formatIsoDate(rentDueIso(tenant, period))}.</p>
         )}
         {rentStatus === 'Overdue' && (
-          <RecordNote>Rent for {formatPeriod(period)} fell due on {formatIsoDate(rentDueIso(tenant, period))} and is {late} day{late === 1 ? '' : 's'} past due.</RecordNote>
+          <p className="tr-note bad">Rent for {formatPeriod(period)} fell due on {formatIsoDate(rentDueIso(tenant, period))} and is {late} day{late === 1 ? '' : 's'} past due.</p>
         )}
-        <RecordTotal label="Rent Collected to Date" value={money(collected)} />
-      </RecordSection>
+      </TenantRecordSection>
 
-      <RecordSection title="Account Summary" icon="receipt_long">
-        <div className="record-grid">
-          <RecordRow label="Rent Collected" value={money(collected)} />
-          <RecordRow label="Utilities Billed" value={money(utilitiesBilled)} />
-        </div>
-        <RecordTotal label="Rent + Utilities (to date)" value={money(collected + utilitiesBilled)} />
-      </RecordSection>
-    </RecordSheet>
+      <TenantRecordSection no={4} title="Utility Meters">
+        <TenantRecordFields fields={[
+          { label: 'Electricity Meter No.', value: tenant.meters.Electricity },
+          { label: 'Water Meter No.', value: tenant.meters.Water },
+        ]} />
+      </TenantRecordSection>
 
-    <RentLedger tenant={tenant} />
-    <BillHistory bills={bills} emptyText={`No electricity or water bills have been issued to ${tenant.name} yet.`} />
-    <ViolationHistory violations={violations} emptyText={`No violations have been recorded against ${registerName(tenant.name)}.`} />
-    <div className="modal-footer" style={{ padding: '16px 0 0', borderTop: 'none', justifyContent: 'flex-end' }}>
+      <TenantRecordSection no={5} title="Stallkeepers" aside={tenant.keepers.length ? `${tenant.keepers.length} registered` : undefined}>
+        <TenantRecordTable head={['Name', 'Relationship to Tenant', 'Contact Number', 'Barangay']} empty="No stallkeeper has been registered for this tenant.">
+          {tenant.keepers.map((k) => (
+            <tr key={k.id}>
+              <td><strong>{k.name}</strong></td>
+              <td>{k.relation || '\u2014'}</td>
+              <td className="num">{formatPhone(k.phone) || '\u2014'}</td>
+              <td>{k.barangay || '\u2014'}</td>
+            </tr>
+          ))}
+        </TenantRecordTable>
+      </TenantRecordSection>
+
+      <TenantRecordSection
+        no={6}
+        title="Rent Payment Records"
+        aside={payments.length ? `${payments.length} month${payments.length === 1 ? '' : 's'} paid` : 'No rent recorded as paid'}
+        tone={payments.length ? undefined : 'bad'}
+      >
+        <TenantRecordTable
+          head={['Month', 'Date Paid', 'Discount', 'Amount Collected']}
+          num={['Discount', 'Amount Collected']}
+          empty={`No month has been marked paid for ${name} yet.`}
+          foot={payments.length > 0 ? <tr><th scope="row" colSpan={3}>Total Collected{payments.length > RECORD_ROWS_SHOWN ? ` (all ${payments.length} months)` : ''}</th><td className="num"><strong>{money(collected)}</strong></td></tr> : undefined}
+        >
+          {payments.slice(0, RECORD_ROWS_SHOWN).map((p) => (
+            <tr key={p.period}>
+              <td>{formatPeriod(p.period)}</td>
+              <td>{p.paidOn ? formatIsoDate(p.paidOn) : '\u2014'}</td>
+              <td className="num">{p.discount > 0 ? `\u2212${money(p.discount)}` : '\u2014'}</td>
+              <td className="num"><strong>{money(p.amount)}</strong></td>
+            </tr>
+          ))}
+        </TenantRecordTable>
+        {payments.length > RECORD_ROWS_SHOWN && <p className="tr-more">Showing the latest {RECORD_ROWS_SHOWN} of {payments.length} months.</p>}
+      </TenantRecordSection>
+
+      <TenantRecordSection
+        no={7}
+        title="Utility Billing Records"
+        aside={unpaidUtilities > 0 ? `${money(unpaidUtilities)} outstanding` : sortedBills.length ? 'No outstanding balance' : undefined}
+        tone={unpaidUtilities > 0 ? 'bad' : sortedBills.length ? 'good' : undefined}
+      >
+        <TenantRecordTable head={['Bill No.', 'Utility', 'Billing Period', 'Usage', 'Amount', 'Status']} num={['Usage', 'Amount']} empty={`No electricity or water bills have been issued to ${name} yet.`}>
+          {sortedBills.slice(0, RECORD_ROWS_SHOWN).map((b) => (
+            <tr key={b.id}>
+              <td>{b.id}</td>
+              <td><span className={`utility-tag ${b.type.toLowerCase()}`}><span className="material-symbols-outlined">{UTILITY_PRESETS[b.type].icon}</span>{b.type}</span></td>
+              <td>{billPeriodText(b)}</td>
+              <td className="num">{b.consumption.toLocaleString()} {UTILITY_PRESETS[b.type].unit}</td>
+              <td className="num"><strong>{money(b.amount)}</strong></td>
+              <td><BillStatusBadge bill={b} /></td>
+            </tr>
+          ))}
+        </TenantRecordTable>
+        {sortedBills.length > RECORD_ROWS_SHOWN && <p className="tr-more">Showing the latest {RECORD_ROWS_SHOWN} of {sortedBills.length} bills. Utility Billing lists them all.</p>}
+      </TenantRecordSection>
+
+      <TenantRecordSection
+        no={8}
+        title="Violations"
+        aside={openViolations.length ? `${openViolations.length} open \u00b7 ${openPoints} demerit point${openPoints === 1 ? '' : 's'}` : sortedViolations.length ? 'None open' : undefined}
+        tone={openViolations.length ? 'bad' : sortedViolations.length ? 'good' : undefined}
+      >
+        <TenantRecordTable head={['Citation', 'Recorded', 'Violation', 'Offence', 'Points', 'Status']} num={['Points']} empty={`No violations have been recorded against ${name}.`}>
+          {sortedViolations.map((v) => (
+            <tr key={v.id} title={v.notes || undefined}>
+              <td>{v.id}</td>
+              <td>{v.dateRecorded ? formatIsoDate(v.dateRecorded) : '\u2014'}</td>
+              <td>{issueWithCode(v.issue)}</td>
+              <td>{offenceLabel(v.offence)}</td>
+              <td className="num">{v.points}</td>
+              <td><StatusBadge status={v.status} />{v.status === 'Reprimanded' && v.dateResolved ? <small className="violation-history-date">{formatIsoDate(v.dateResolved)}</small> : null}</td>
+            </tr>
+          ))}
+        </TenantRecordTable>
+      </TenantRecordSection>
+
+      <footer className="tr-foot">
+        <span>Record as of {formatIsoDate(todayIso())}</span>
+        <span><span className="material-symbols-outlined" aria-hidden="true">visibility</span>View only. Use Edit Details to change this record.</span>
+      </footer>
+    </article>
+
+    <div className="modal-footer tr-actions">
       <button className="btn-outline" onClick={onClose}>Close</button>
-      <button className="btn-outline" disabled={rentStatus === 'No Rent Set'} title={rentStatus === 'No Rent Set' ? 'No monthly rent is set for this stall yet' : undefined} onClick={() => onSetRentPaid(tenant.id, period, !paid)}>
-        <span className="material-symbols-outlined">{paid ? 'undo' : 'payments'}</span>
-        {paid ? `Undo ${formatPeriodShort(period)} Rent` : `Record ${formatPeriodShort(period)} Rent Paid`}
-      </button>
       <button className="btn-primary" onClick={onEdit}><span className="material-symbols-outlined">edit</span>Edit Details</button>
     </div>
   </>);
@@ -6518,6 +6832,9 @@ function TenantEditForm({ tenant, current, tenants, stalls, onSave, onClose }: {
   const [barangay, setBarangay] = useState('');
   const [electricMeter, setElectricMeter] = useState('');
   const [waterMeter, setWaterMeter] = useState('');
+  /* The photo opens on the one on file; changing it is part of the draft. */
+  const [photo, setPhoto] = useState(current.photo ?? '');
+  const photoChanged = photo !== (current.photo ?? '');
 
   /* One row per stallkeeper on record, each opening blank like every other
      field. Adding a row registers someone new; removing one takes them off the
@@ -6532,7 +6849,7 @@ function TenantEditForm({ tenant, current, tenants, stalls, onSave, onClose }: {
     || keeperDraftsTouched(keeperDrafts);
   const heldStall = stalls.find((s) => s.id === (stallId || current.stallId));
   const checks = checksFor(heldStall, lca, bp);
-  const dirty = !!(name.trim() || phone.trim() || stallId || section || rent.trim() || rentDueDay || status || barangay.trim() || electricMeter.trim() || waterMeter.trim() || keepersChanged || checks);
+  const dirty = !!(name.trim() || phone.trim() || stallId || section || rent.trim() || rentDueDay || status || barangay.trim() || electricMeter.trim() || waterMeter.trim() || keepersChanged || checks || photoChanged);
 
   const merged = (): Tenant => ({
     ...current,
@@ -6544,6 +6861,7 @@ function TenantEditForm({ tenant, current, tenants, stalls, onSave, onClose }: {
     rent: rent.trim() ? toAmount(rent) : current.rent,
     rentDueDay: rentDueDay ? clampDueDay(rentDueDay) : clampDueDay(current.rentDueDay),
     status: status || current.status,
+    photo,
     keepers: resolveKeepers(keeperDrafts),
     meters: {
       Electricity: keepText(electricMeter, current.meters.Electricity),
@@ -6583,6 +6901,11 @@ function TenantEditForm({ tenant, current, tenants, stalls, onSave, onClose }: {
   return (<>
     <div className="form-grid">
       <SaveNote error={form.error} />
+      <IdPhotoField
+        photo={photo}
+        name={registerName(current.name)}
+        onChange={edit(setPhoto)}
+      />
       <div className="form-row">
         <div className="form-group"><label className="form-label">Name</label><input className="form-input" value={name} placeholder={keepHint(current.name)} onChange={(e) => edit(setName)(e.target.value)} /></div>
         <div className="form-group"><label className="form-label">Mobile Number</label><PhoneInput value={phone} placeholder={keepHint(formatPhone(recordedPhone))} onChange={edit(setPhone)} /></div>
@@ -7213,43 +7536,6 @@ function BillHistory({ bills, emptyText }: { bills: UtilityBill[]; emptyText: st
   );
 }
 
-/* The violations recorded against a tenant, shown on their record: open ones
-   first, then the newest. */
-function ViolationHistory({ violations, emptyText }: { violations: Violation[]; emptyText: string }) {
-  const sorted = [...violations].sort((a, b) =>
-    (a.status === 'Open' ? 0 : 1) - (b.status === 'Open' ? 0 : 1) || b.dateRecorded.localeCompare(a.dateRecorded) || b.id.localeCompare(a.id));
-  const open = sorted.filter((v) => v.status === 'Open');
-  const points = open.reduce((s, v) => s + v.points, 0);
-  return (
-    <div className="bill-history violation-history">
-      <div className="bill-history-head">
-        <h4>Violations{sorted.length > 0 ? ` (${sorted.length})` : ''}</h4>
-        <span className={open.length > 0 ? 'outstanding' : ''}>
-          {open.length > 0 ? `${open.length} open · ${points} demerit point${points === 1 ? '' : 's'}` : sorted.length > 0 ? 'None open' : 'No violations'}
-        </span>
-      </div>
-      {sorted.length === 0 && <p className="bill-history-empty">{emptyText}</p>}
-      {sorted.length > 0 && (
-        <table className="mini-table">
-          <thead><tr><th>Citation</th><th>Recorded</th><th>Violation</th><th>Offence</th><th>Points</th><th>Status</th></tr></thead>
-          <tbody>
-            {sorted.map((v) => (
-              <tr key={v.id} title={v.notes || undefined}>
-                <td>{v.id}</td>
-                <td>{v.dateRecorded ? formatIsoDate(v.dateRecorded) : '—'}</td>
-                <td>{issueWithCode(v.issue)}</td>
-                <td>{offenceLabel(v.offence)}</td>
-                <td>{v.points}</td>
-                <td><StatusBadge status={v.status} />{v.status === 'Reprimanded' && v.dateResolved ? <small className="violation-history-date">{formatIsoDate(v.dateResolved)}</small> : null}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
-  );
-}
-
 function ViolationDetailView({ violation, onEdit, onClose }: { violation: Violation; onEdit: () => void; onClose: () => void }) {
   return (<>
     <RecordSheet
@@ -7576,41 +7862,6 @@ function RentDueDaySelect({ value, keepLabel, onChange }: { value: string; keepL
   );
 }
 
-/* The months this tenant has settled, newest first. */
-function RentLedger({ tenant }: { tenant: Tenant }) {
-  const payments = rentPaymentHistory(tenant);
-  const total = rentTotalPaid(tenant);
-  return (
-    <div className="bill-history">
-      <div className="bill-history-head">
-        <h4>Rent Payment Records</h4>
-        <span className={payments.length === 0 ? 'outstanding' : ''}>{payments.length === 0 ? 'No rent recorded as paid' : `${money(total)} collected over ${payments.length} month${payments.length === 1 ? '' : 's'}`}</span>
-      </div>
-      {payments.length === 0 ? (
-        <p className="bill-history-empty">No month has been marked paid for {tenant.name} yet.</p>
-      ) : (
-        <table className="mini-table">
-          <thead><tr><th>Month</th><th>Date Paid</th><th>Discount</th><th>Collected</th><th>Status</th></tr></thead>
-          <tbody>
-            {payments.slice(0, 12).map((p) => (
-              <tr key={p.period}>
-                <td>{formatPeriod(p.period)}</td>
-                <td>{p.paidOn ? formatIsoDate(p.paidOn) : '—'}</td>
-                <td>{p.discount > 0
-                  ? <span className="rent-discount-tag" title={`${EARLY_RENT_DISCOUNT_PCT}% off for paying on or before the due date`}>−{money(p.discount)}</span>
-                  : <span className="muted">—</span>}
-                </td>
-                <td><strong>{money(p.amount)}</strong></td>
-                <td><RentStatusBadge status="Paid" /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
-  );
-}
-
 
 /* ============================================================
    Officers — the Market Officers board
@@ -7840,6 +8091,78 @@ function OfficerStatusBadge({ officer }: { officer: Officer }) {
   return <span className="badge badge-active">Active</span>;
 }
 
+/* ---------- Photos ----------
+
+   A chosen picture is cropped square and redrawn as a small JPEG before it is
+   kept, so a phone photo of several megabytes becomes a few kilobytes the
+   records can carry. `top` places the crop on a tall picture: 0.5 keeps the
+   middle, a smaller figure keeps more of the top, where a face usually is. */
+const PHOTO_UNREADABLE = 'This photo could not be opened. Please choose another image.';
+const ID_PHOTO_PIXELS = 240;
+
+async function squarePhoto(file: File, size: number, top = 0.5): Promise<string> {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Choose a JPG, PNG, or WebP photo.');
+  if (file.size > 5 * 1024 * 1024) throw new Error('Choose a photo smaller than 5 MB.');
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    try { await image.decode(); } catch { throw new Error(PHOTO_UNREADABLE); }
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error(PHOTO_UNREADABLE);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    const side = Math.min(image.naturalWidth, image.naturalHeight);
+    ctx.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) * top, side, side, 0, 0, size, size);
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* A 2x2 photo in its square frame, or an empty frame when none is on file. */
+function IdPhotoFrame({ photo, name }: { photo?: string; name: string }) {
+  return (
+    <span className={`id-photo-frame${photo ? '' : ' empty'}`}>
+      {photo
+        ? <img src={photo} alt={`2x2 ID photo of ${name || 'this person'}`} />
+        : <><span className="material-symbols-outlined" aria-hidden="true">person</span><span className="id-photo-size">2x2</span></>}
+    </span>
+  );
+}
+
+/* Uploading, changing or taking off a 2x2 photo. `onChange` gets the prepared
+   photo, or '' to take it off. */
+function IdPhotoField({ photo, name, onChange, removable = true }: { photo: string; name: string; onChange: (photo: string) => void; removable?: boolean }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const choose = async (file?: File) => {
+    if (!file) return;
+    setError('');
+    setBusy(true);
+    try { onChange(await squarePhoto(file, ID_PHOTO_PIXELS, 0.3)); }
+    catch (e) { setError(e instanceof Error ? e.message : PHOTO_UNREADABLE); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="id-photo-field">
+      <IdPhotoFrame photo={photo} name={name} />
+      <div className="id-photo-body">
+        <strong>2x2 ID Photo</strong>
+        <div className="id-photo-actions">
+          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" aria-label="2x2 ID photo" hidden onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
+          <button type="button" className="btn-outline" disabled={busy} onClick={() => input.current?.click()}>
+            <span className="material-symbols-outlined">add_a_photo</span>{busy ? 'Preparing photo…' : photo ? 'Change photo' : 'Upload 2x2 photo'}
+          </button>
+          {removable && photo && <button type="button" className="btn-outline" disabled={busy} onClick={() => { setError(''); onChange(''); }}>Remove photo</button>}
+        </div>
+        {error && <span className="form-hint error">{error}</span>}
+      </div>
+    </div>
+  );
+}
+
 function OfficerAvatar({ officer, color = '' }: { officer: Pick<Officer, 'name' | 'photo'>; color?: string }) {
   return <span className={`avatar-initials officer-avatar ${color}`}>
     {officer.photo ? <img src={officer.photo} alt={`${officer.name || 'Officer'} profile`} /> : officer.name ? getInitials(officer.name) : '—'}
@@ -7986,25 +8309,10 @@ function OfficerForm({ officers, officer, onSubmit, onCancel }: { officers: Offi
   const uploadPhoto = async (file?: File) => {
     if (!file) return;
     setError('');
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setError('Choose a JPG, PNG, or WebP photo.'); return; }
-    if (file.size > 5 * 1024 * 1024) { setError('Choose a photo smaller than 5 MB.'); return; }
     setPhotoBusy(true);
-    const url = URL.createObjectURL(file);
-    try {
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 256;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Image processing unavailable');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, 256, 256);
-      const side = Math.min(image.naturalWidth, image.naturalHeight);
-      ctx.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
-      setPhoto(canvas.toDataURL('image/jpeg', 0.82));
-    } catch { setError('This photo could not be opened. Please choose another image.'); }
-    finally { URL.revokeObjectURL(url); setPhotoBusy(false); }
+    try { setPhoto(await squarePhoto(file, 256)); }
+    catch (e) { setError(e instanceof Error ? e.message : PHOTO_UNREADABLE); }
+    finally { setPhotoBusy(false); }
   };
 
   /* Vacancy is a property of the seat, not a state the holder is in: naming
@@ -8826,6 +9134,222 @@ export function VerificationPrintDialog({ stall, tenantName, tenants, existingId
       <div className="modal-footer" style={{ padding: '16px 0 0', borderTop: 'none', justifyContent: 'flex-end' }}>
         <button className="btn-outline" onClick={onCancel}>Cancel</button>
         <button className="btn-primary" onClick={submit}><span className="material-symbols-outlined">print</span>Print Sheet</button>
+      </div>
+    </Modal>
+  );
+}
+
+/* ---------- Contract of Lease ----------
+
+   An applicant's Contract of Lease, in the office's own wording
+   (src/leaseTerms.ts), with the applicant's particulars already written in:
+   the lessee, the stall and its section, the monthly rent, the five-year term
+   from the day it is signed, and the office head who signs for the LESSOR.
+   Every blank can be changed before printing; one left empty prints as the
+   document's line, to be written in by hand. */
+function contractFor(applicant: Applicant, tenants: Tenant[], stalls: Stall[], officers: Officer[]): LeaseContract {
+  const tenant = tenants.find((t) => t.applicantId === applicant.id);
+  const stallNo = (tenant && tenant.stallId && tenant.stallId !== '—' ? tenant.stallId : applicant.stallId) ?? '';
+  const stall = stalls.find((s) => s.id === stallNo);
+  const section = stall?.section || tenant?.section || (stallNo ? sectionByCode(stallNo.slice(0, 2).toUpperCase())?.name ?? '' : '');
+  const barangay = tenant?.barangay.trim() ?? '';
+  const head = officers.find((o) => o.name && nameKey(o.name) === nameKey(SUPERVISOR.name))
+    ?? officers.find((o) => o.name && o.position === SUPERVISOR.position);
+  const today = todayIso();
+  return {
+    applicantId: applicant.id,
+    lessee: tenant?.name || applicant.name,
+    residence: barangay ? `${/^(brgy|barangay)\b/i.test(barangay) ? '' : 'Brgy. '}${barangay}, Tanauan, Leyte` : '',
+    stallNo,
+    section,
+    business: businessForSection(section),
+    monthlyRent: tenant?.rent || (stallNo ? rentForStall(stallNo, stalls) : 0),
+    signedOn: today,
+    termFrom: today,
+    termTo: leaseEnds(today),
+    officeHead: head?.name ?? SUPERVISOR.name,
+  };
+}
+
+/* What the print screen says first about where the application stands. A
+   contract follows the Market Board's approval, so for any other standing the
+   officer is reminded before printing one. */
+const CONTRACT_STATUS_NOTE: Record<ApplicantStatus, string> = {
+  'Approved': '',
+  'Pending Review': 'This application is still pending review; a contract is normally signed once the Market Board approves it. ',
+  'Incomplete': 'This application is still incomplete; a contract is normally signed once its requirements are in and the Market Board approves it. ',
+  'Rejected': 'This application was rejected; a contract is signed only for an application the Market Board approves. ',
+  'No BP': 'This stallholder has no business permit on file; the permit is normally filed before a contract is signed. ',
+};
+
+/* The rent box keeps digits and one decimal point with at most two places,
+   so what it shows is always the figure that prints. Commas are dropped. */
+function rentEntry(typed: string): string {
+  const [whole, ...rest] = typed.replace(/[^\d.]/g, '').split('.');
+  return rest.length ? `${whole}.${rest.join('').slice(0, 2)}` : whole;
+}
+
+export function LeaseContractPrintDialog({ applicant, tenants, stalls, officers, onConfirm, onCancel }: {
+  applicant: Applicant; tenants: Tenant[]; stalls: Stall[]; officers: Officer[];
+  onConfirm: (contract: LeaseContract, pages: number[][], paper: PaperSize) => void;
+  onCancel: () => void;
+}) {
+  const [contract, setContract] = useState<LeaseContract>(() => contractFor(applicant, tenants, stalls, officers));
+  const [rentText, setRentText] = useState(() => (contract.monthlyRent > 0 ? String(contract.monthlyRent) : ''));
+  /* Which bond paper is in the printer — chosen every time, never assumed. */
+  const [paperSize, setPaperSize] = useState<PaperSize | ''>('');
+  const [paperMissing, setPaperMissing] = useState(false);
+  const [error, setError] = useState('');
+  const [full, setFull] = useState(false);
+  const paper = usePaperZoom(paperSize);
+  /* The pages the contract takes on the chosen paper, measured as it is drawn. */
+  const [pages, setPages] = useState<number[][] | null>(null);
+  const pageCount = pages?.length ?? 1;
+  const paperName = paperSize ? `${PAPER[paperSize].name} ` : '';
+
+  const set = (patch: Partial<LeaseContract>) => setContract((c) => ({ ...c, ...patch }));
+
+  /* A stall from the register brings its section and rent with it, and the
+     usual business for the section unless the officer has written their own. */
+  const chooseStall = (typed: string) => {
+    const stallNo = typed.toUpperCase();
+    const stall = stalls.find((s) => s.id === stallNo.trim());
+    if (!stall) { set({ stallNo }); return; }
+    const rent = rentForStall(stall.id, stalls);
+    setRentText(rent > 0 ? String(rent) : '');
+    setContract((c) => ({
+      ...c, stallNo, section: stall.section, monthlyRent: rent,
+      business: !c.business || c.business === businessForSection(c.section) ? businessForSection(stall.section) : c.business,
+    }));
+  };
+  const chooseSection = (section: string) => setContract((c) => ({
+    ...c, section,
+    business: !c.business || c.business === businessForSection(c.section) ? businessForSection(section) : c.business,
+  }));
+  /* The term starts the day the contract is signed and runs five years, until
+     the officer sets either date apart. */
+  const chooseSignedOn = (signedOn: string) => setContract((c) => {
+    if (c.termFrom !== c.signedOn) return { ...c, signedOn };
+    return { ...c, signedOn, termFrom: signedOn, termTo: c.termTo === leaseEnds(c.termFrom) || !c.termTo ? leaseEnds(signedOn) : c.termTo };
+  });
+  const chooseTermFrom = (termFrom: string) => setContract((c) => ({
+    ...c, termFrom, termTo: c.termTo === leaseEnds(c.termFrom) || !c.termTo ? leaseEnds(termFrom) : c.termTo,
+  }));
+
+  const submit = () => {
+    if (!paperSize) { setPaperMissing(true); setError('Choose the bond paper loaded in the printer.'); return; }
+    if (contract.termFrom && contract.termTo && contract.termTo <= contract.termFrom) { setError('The lease must end after it starts.'); return; }
+    if (!pages) return;
+    onConfirm(contract, pages, paperSize);
+  };
+
+  return (
+    <Modal
+      title="Print Preview — Contract of Lease"
+      subtitle={`${applicant.name} · Application ${applicant.id} · ${pageCount} page${pageCount === 1 ? '' : 's'}`}
+      stacked wide onClose={onCancel}
+    >
+      <div className="lease-setup">
+        <div className="form-group">
+          <label className="form-label" htmlFor="lease-lessee">Lessee</label>
+          <input id="lease-lessee" className="form-input" value={contract.lessee} placeholder="Blank to write in by hand" onChange={(e) => set({ lessee: e.target.value })} />
+        </div>
+        <div className="form-group">
+          <label className="form-label" htmlFor="lease-residence">Residing At</label>
+          <input id="lease-residence" className="form-input" value={contract.residence} placeholder="e.g. Brgy. San Roque, Tanauan, Leyte" onChange={(e) => set({ residence: e.target.value })} />
+        </div>
+        <div className="form-group">
+          <label className="form-label" htmlFor="lease-stall">Stall No.</label>
+          <input id="lease-stall" className="form-input" list="lease-stall-ids" value={contract.stallNo} placeholder="e.g. KS-1" onChange={(e) => chooseStall(e.target.value)} />
+          <datalist id="lease-stall-ids">{stalls.map((s) => <option key={s.id} value={s.id}>{s.section}</option>)}</datalist>
+        </div>
+        <div className="form-group">
+          <label className="form-label" htmlFor="lease-section">Section</label>
+          <select id="lease-section" className="form-select" value={contract.section} onChange={(e) => chooseSection(e.target.value)}>
+            <option value="">Blank — write in by hand</option>
+            {[...new Set([contract.section, ...SECTIONS].filter(Boolean))].map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label className="form-label" htmlFor="lease-business">For the Business Of</label>
+          <input id="lease-business" className="form-input" value={contract.business} placeholder="e.g. selling kakanin" onChange={(e) => set({ business: e.target.value })} />
+        </div>
+        <div className="form-group">
+          <label className="form-label" htmlFor="lease-rent">Monthly Rental (₱)</label>
+          <input
+            id="lease-rent" className="form-input" inputMode="decimal" value={rentText} placeholder="Blank to write in by hand"
+            onChange={(e) => {
+              const text = rentEntry(e.target.value);
+              setRentText(text);
+              const pesos = Number(text);
+              set({ monthlyRent: Number.isFinite(pesos) && pesos > 0 ? pesos : 0 });
+            }}
+          />
+        </div>
+        <div className="lease-setup-dates">
+          <div className="form-group">
+            <label className="form-label" htmlFor="lease-signed">Date of Contract</label>
+            <input id="lease-signed" type="date" className="form-input" value={contract.signedOn} onChange={(e) => chooseSignedOn(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="lease-from">Lease From</label>
+            <input id="lease-from" type="date" className="form-input" value={contract.termFrom} onChange={(e) => { chooseTermFrom(e.target.value); setError(''); }} />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="lease-to">Lease To</label>
+            <input id="lease-to" type="date" className="form-input" value={contract.termTo} onChange={(e) => { set({ termTo: e.target.value }); setError(''); }} />
+          </div>
+        </div>
+        <div className="form-group lease-setup-wide">
+          <label className="form-label" htmlFor="lease-head">Public Market Office Head</label>
+          <input id="lease-head" className="form-input" value={contract.officeHead} placeholder="Signs for the LESSOR" onChange={(e) => set({ officeHead: e.target.value })} />
+        </div>
+      </div>
+
+      <div className="dialog-note">
+        <span className="material-symbols-outlined">info</span>
+        <span>
+          {CONTRACT_STATUS_NOTE[applicant.status]}
+          What is filled in above prints underlined. Clear a field, or a date, to print the document's blank line and write it in by hand.
+        </span>
+      </div>
+      {error && <div className="form-error"><span className="material-symbols-outlined">error</span>{error}</div>}
+
+      <div className={`print-preview${full ? ' fullscreen' : ''}`} aria-label="Preview of the contract that will print">
+        <div className="print-preview-toolbar">
+          <div className="print-preview-paper">
+            <label className={`print-paper-select${paperMissing ? ' invalid' : ''}`}>
+              <span>Bond paper *</span>
+              <select
+                className="form-select" value={paperSize} aria-required="true" aria-invalid={paperMissing}
+                title="Choose the same paper size in the printer's own window when it opens."
+                onChange={(e) => { setPaperSize(e.target.value as PaperSize | ''); setPaperMissing(false); setError(''); }}
+              >
+                <option value="">Choose the paper in the printer…</option>
+                {PAPER_SIZES.map((id) => <option key={id} value={id}>{PAPER[id].name} — {PAPER[id].detail}</option>)}
+              </select>
+            </label>
+            <span className="print-preview-count">{pageCount} {paperName}page{pageCount === 1 ? '' : 's'}{paperSize ? '' : ' · shown on A4 until you choose'}</span>
+          </div>
+          <div className="print-preview-zoom">
+            {paper.controls}
+            <button type="button" className="row-icon-btn" title={full ? 'Exit fullscreen' : 'Fullscreen'} aria-label={full ? 'Exit fullscreen' : 'Fullscreen'} onClick={() => setFull((v) => !v)}>
+              <span className="material-symbols-outlined">{full ? 'fullscreen_exit' : 'fullscreen'}</span>
+            </button>
+          </div>
+        </div>
+        <div className="print-preview-viewport" ref={paper.viewportRef}>
+          <div className="print-preview-scale zoomable" style={paper.style}>
+            <LeaseContractPages contract={contract} pages={pages} />
+          </div>
+        </div>
+        {paper.calibration}
+      </div>
+      <LeaseContractMeasure contract={contract} paper={paperSize || 'A4'} onPages={setPages} />
+
+      <div className="modal-footer" style={{ padding: '16px 0 0', borderTop: 'none', justifyContent: 'flex-end' }}>
+        <button className="btn-outline" onClick={onCancel}>Cancel</button>
+        <button className="btn-primary" onClick={submit}><span className="material-symbols-outlined">print</span>Print Contract</button>
       </div>
     </Modal>
   );

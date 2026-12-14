@@ -56,6 +56,11 @@
   --radius-xl: 16px;
   --radius-full: 9999px;
 
+  /* Every modal — forms, record views, print previews — opens at this width,
+     the width of Tenant Details, so they all read as one family. Only the
+     small yes/no confirmations (.confirm-card) are kept narrow. */
+  --modal-width: 920px;
+
   /* Shadows */
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -2443,24 +2448,15 @@ ul, ol {
   border-radius: var(--radius-lg);
   box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.4), 0 0 0 1px rgba(37, 99, 235, 0.05);
   width: 100%;
-  max-width: 520px;
+  max-width: var(--modal-width);
   max-height: calc(var(--viewport-h) * 0.9);
   overflow-y: auto;
   animation: slideUp 0.2s ease;
 }
 
-.modal-card.wide {
-  max-width: 720px;
-}
-
-/* A record view is a document rather than a form, so it is given room for its
-   two columns of fields to sit apart, and the body padding is eased back —
-   the sheet has its own border and header band, and stacking the modal
-   padding on top of them just boxed the record in twice. */
-.modal-card.sheet {
-  max-width: 720px;
-}
-
+/* A record view is a document rather than a form, so the body padding is
+   eased back — the sheet has its own border and header band, and stacking the
+   modal padding on top of them just boxed the record in twice. */
 .modal-card.sheet .modal-body {
   padding: 18px;
 }
@@ -5111,10 +5107,6 @@ ul, ol {
   background: rgba(15, 23, 42, 0.42);
 }
 
-.modal-card.narrow {
-  max-width: 560px;
-}
-
 .modal-heading {
   display: flex;
   flex-direction: column;
@@ -6669,6 +6661,24 @@ ul, ol {
 .officer-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 480px) { .officer-photo-editor { align-items: flex-start; flex-wrap: wrap; } }
 
+/* 2x2 ID photo on tenant and applicant records — a square print-photo frame
+   beside the upload buttons. */
+.id-photo-field { display: flex; align-items: center; gap: 16px; padding: 14px; margin-bottom: 16px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 12px; }
+/* One size everywhere a 2x2 photo is shown or chosen, as on the tenant record. */
+.id-photo-frame { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 132px; height: 132px; padding: 5px; flex-shrink: 0; overflow: hidden; background: #ffffff; border: 1px solid var(--color-border); border-radius: 3px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12); }
+.id-photo-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.id-photo-frame.empty { background: var(--color-primary-bg); border: 1px dashed var(--color-primary); color: var(--color-primary); box-shadow: none; }
+.id-photo-frame.empty .material-symbols-outlined { font-size: calc(38px * var(--font-scale, 1)); }
+.id-photo-size { font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; letter-spacing: 0.06em; }
+.id-photo-body { min-width: 0; }
+.id-photo-body strong { display: block; margin-bottom: 12px; font-size: calc(15px * var(--font-scale, 1)); color: var(--color-text); }
+.id-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.id-photo-actions .material-symbols-outlined { font-size: calc(18px * var(--font-scale, 1)); }
+.avatar-initials.has-photo { overflow: hidden; background: var(--color-bg); }
+.avatar-initials.has-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 760px) { .id-photo-frame { width: 104px; height: 104px; } }
+@media (max-width: 480px) { .id-photo-field { align-items: flex-start; flex-wrap: wrap; } }
+
 /* A seat's own reports, listed on its record sheet. */
 .record-list {
   margin: 10px 0 0;
@@ -7569,4 +7579,566 @@ ul, ol {
 .water-tiers .link-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ============================================================
+   Tenant Details — the formal tenant record (view only)
+   A navy masthead with the municipal seal, the tenant's 2x2 photo and
+   standing, key figures, then numbered sections of boxed fields and
+   history tables, as on a printed office record.
+   ============================================================ */
+.modal-card.sheet:has(.tenant-record) .modal-body { padding: 20px; }
+
+.tenant-record {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+/* ---- Masthead ---- */
+.tr-masthead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 26px;
+  background: var(--sidebar-bg);
+  color: #ffffff;
+}
+.tr-seal {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  background: #ffffff;
+  object-fit: cover;
+}
+.tr-office { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.tr-office-lgu {
+  font-size: calc(11.5px * var(--font-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sidebar-accent);
+}
+.tr-office-name {
+  font-family: Georgia, 'Times New Roman', 'Nimbus Roman', serif;
+  font-size: calc(19px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.25;
+}
+.tr-office-doc {
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+.tr-number {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding-left: 18px;
+  border-left: 1px solid rgba(255, 255, 255, 0.28);
+}
+.tr-number span {
+  font-size: calc(11px * var(--font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+}
+.tr-number strong {
+  font-size: calc(20px * var(--font-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Identity: photo, name, standing ---- */
+.tr-identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 26px;
+  border-bottom: 1px solid var(--color-border);
+}
+.tr-name {
+  font-family: Georgia, 'Times New Roman', 'Nimbus Roman', serif;
+  font-size: calc(28px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.tr-post {
+  margin-top: 6px;
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 600;
+  color: var(--color-primary);
+}
+.tr-identity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tr-identity-meta li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(14px * var(--font-scale, 1));
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.tr-identity-meta .material-symbols-outlined { font-size: calc(18px * var(--font-scale, 1)); color: var(--color-text-tertiary); }
+.tr-standing { align-self: start; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.tr-standing > span {
+  font-size: calc(11px * var(--font-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.tr-standing .badge { font-size: calc(15px * var(--font-scale, 1)); }
+
+/* ---- Key figures ---- */
+.tr-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  background: var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+.tr-figure {
+  flex: 1 1 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 20px;
+  background: var(--color-bg);
+}
+.tr-figure > span {
+  font-size: calc(11px * var(--font-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.tr-figure > strong {
+  font-size: calc(19px * var(--font-scale, 1));
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.tr-figure > strong.bad { color: var(--color-danger); }
+.tr-figure .badge { font-size: calc(14px * var(--font-scale, 1)); }
+
+/* ---- Numbered sections ---- */
+.tr-section { padding: 22px 26px 24px; border-bottom: 1px solid var(--color-border-light); }
+.tr-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 2px solid var(--color-primary);
+}
+.tr-section-head h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: calc(13.5px * var(--font-scale, 1));
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+.tr-section-no {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-size: calc(12.5px * var(--font-scale, 1));
+  letter-spacing: 0;
+}
+.tr-section-aside { font-size: calc(13.5px * var(--font-scale, 1)); font-weight: 600; color: var(--color-text-secondary); }
+.tr-section-aside.good { color: var(--color-success); }
+.tr-section-aside.bad { color: var(--color-danger); }
+
+/* ---- Boxed fields ---- */
+.tr-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.tr-field { margin: 0; padding: 10px 14px 12px; min-width: 0; background: var(--color-surface); }
+.tr-field.wide, .tr-field:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.tr-field dt {
+  font-size: calc(11px * var(--font-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.tr-field dd {
+  margin: 5px 0 0;
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.tr-field dd.empty { font-weight: 500; font-style: italic; color: var(--color-text-tertiary); }
+.tr-check { display: inline-flex; align-items: center; gap: 6px; }
+
+.tr-note {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--color-bg);
+  font-size: calc(14.5px * var(--font-scale, 1));
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+.tr-note.bad { border-left-color: var(--color-danger); color: var(--color-danger); }
+
+/* ---- History tables ---- */
+.tr-table-wrap { border: 1px solid var(--color-border); border-radius: var(--radius-sm); overflow-x: auto; }
+.tr-table { width: 100%; border-collapse: collapse; font-size: calc(14.5px * var(--font-scale, 1)); }
+.tr-table th {
+  padding: 9px 12px;
+  text-align: left;
+  white-space: nowrap;
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+  font-size: calc(11px * var(--font-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.tr-table td {
+  padding: 10px 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-border-light);
+  color: var(--color-text);
+}
+.tr-table tbody tr:nth-child(even) td { background: var(--color-surface-hover); }
+.tr-table tbody tr:last-child td { border-bottom: none; }
+.tr-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tr-table tfoot th, .tr-table tfoot td {
+  padding: 10px 12px;
+  border-top: 2px solid var(--color-border);
+  background: var(--color-bg);
+  text-align: right;
+}
+.tr-table tfoot td strong { font-size: calc(16px * var(--font-scale, 1)); color: var(--color-primary); }
+.tr-empty {
+  padding: 14px 16px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: calc(14.5px * var(--font-scale, 1));
+  font-style: italic;
+  color: var(--color-text-tertiary);
+}
+.tr-more { margin-top: 8px; font-size: calc(13px * var(--font-scale, 1)); color: var(--color-text-tertiary); }
+
+/* ---- Foot and actions ---- */
+.tr-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 13px 26px;
+  background: var(--color-bg);
+  font-size: calc(13px * var(--font-scale, 1));
+  color: var(--color-text-secondary);
+}
+.tr-foot span { display: inline-flex; align-items: center; gap: 6px; }
+.tr-foot .material-symbols-outlined { font-size: calc(17px * var(--font-scale, 1)); }
+.modal-footer.tr-actions { padding: 16px 0 0; border-top: none; justify-content: flex-end; }
+
+/* The applicant record shows its photo, but changes it only from Review Application. */
+.record-photo { display: flex; margin: 14px 0 2px; }
+
+@media (max-width: 760px) {
+  .tr-masthead { padding: 14px 18px; }
+  .tr-identity { grid-template-columns: auto minmax(0, 1fr); gap: 18px; padding: 20px 18px; }
+  .tr-standing { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
+  .tr-section { padding: 18px; }
+  .tr-fields { grid-template-columns: minmax(0, 1fr); }
+  .tr-foot { padding: 12px 18px; }
+  /* Tables keep their rows on one line and scroll sideways instead. */
+  .tr-table { min-width: 600px; }
+  .tr-table th, .tr-table td { white-space: nowrap; }
+}
+@media (max-width: 480px) {
+  .tr-number { display: none; }
+  .tr-identity { grid-template-columns: minmax(0, 1fr); }
+  .tr-name { font-size: calc(23px * var(--font-scale, 1)); }
+}
+
+/* ============================================================
+   Contract of Lease (src/leaseContract.tsx)
+   ============================================================ */
+
+/* Typeset as the office's Word document is: Times New Roman 12 pt at 1.25
+   lines, the paragraph spacing it gives in points. Spacing is padding, never
+   margin, so a part measures exactly the room it takes on the page. Always
+   black on white paper, whatever the interface's theme or text size. */
+.lease-page,
+.lease-measure {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 12pt;
+  line-height: 1.25;
+  color: #000;
+  font-variant-numeric: normal;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.lease-page {
+  position: relative;
+  width: var(--sheet-width);
+  height: var(--sheet-height);
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #fff;
+}
+
+.lease-measure-clip {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lease-measure-room {
+  width: 1px;
+}
+
+.lease-part,
+.lease-part p {
+  margin: 0;
+}
+
+.lease-body .lease-strong,
+.lease-body b {
+  font-weight: bold;
+}
+
+.lease-letterhead {
+  text-align: center;
+  padding-bottom: 32pt;
+}
+
+.lease-title-block {
+  text-align: center;
+  padding-bottom: 20pt;
+}
+
+.lease-title {
+  font-size: 18pt;
+  font-weight: bold;
+  padding-bottom: 4pt;
+}
+
+.lease-basis {
+  padding-top: 2pt;
+  font-size: 10pt;
+  font-style: italic;
+  /* Two even lines rather than a word left on its own. */
+  text-wrap: balance;
+}
+
+.lease-plain {
+  padding-bottom: 8pt;
+}
+
+.lease-para {
+  padding-bottom: 8pt;
+  text-align: justify;
+  text-indent: 0.5in;
+}
+
+.lease-para.lease-left {
+  text-align: left;
+}
+
+.lease-heading {
+  padding: 12pt 0 8pt;
+  text-align: center;
+  font-weight: bold;
+}
+
+/* Numbered as the document's list is: the number at a quarter inch, the
+   text hanging at half an inch. */
+.lease-term {
+  display: flex;
+  padding: 0 0 7pt 0.25in;
+  text-align: justify;
+}
+
+.lease-term-no {
+  flex: 0 0 0.25in;
+}
+
+.lease-term p {
+  flex: 1;
+  min-width: 0;
+}
+
+.lease-provision {
+  padding-bottom: 8pt;
+  text-align: justify;
+}
+
+.lease-witness {
+  padding-top: 12pt;
+}
+
+.lease-nowrap {
+  white-space: nowrap;
+}
+
+/* A blank the office filled in: underlined, as typed onto the form. */
+.lease-fill {
+  font-weight: bold;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-indent: 0;
+}
+
+/* Three signatures side by side, room above each line to sign over the
+   printed name. The columns share their rows, so the three lines, titles and
+   dates stay level when a long name or title takes two lines. */
+.lease-signatures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(4, auto);
+  column-gap: 6mm;
+  padding-top: 30pt;
+  text-align: center;
+}
+
+.lease-sign {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+}
+
+.lease-sign-name {
+  align-self: end;
+  min-height: 1.25em;
+  padding-bottom: 1pt;
+  border-bottom: 1px solid #000;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.lease-sign-role {
+  padding-top: 2pt;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.lease-sign-label {
+  font-size: 10pt;
+  font-style: italic;
+}
+
+.lease-sign-date {
+  padding-top: 4pt;
+  font-size: 10pt;
+}
+
+.lease-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4mm;
+  text-align: center;
+  font-size: 8pt;
+}
+
+/* In the preview each page is drawn on its whole sheet of paper, margin and
+   all, as the receipts are. */
+.print-preview-scale .lease-page {
+  flex: 0 0 auto;
+  width: calc(var(--sheet-width) + 2 * 8mm);
+  height: calc(var(--sheet-height) + 2 * 8mm);
+  border: 8mm solid #fff;
+  outline: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
+}
+
+/* Two actions kept together at one end of a footer laid out space-between. */
+.modal-footer-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.lease-setup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.lease-setup .form-group {
+  margin-bottom: 0;
+}
+
+.lease-setup .lease-setup-wide {
+  grid-column: 1 / -1;
+}
+
+.lease-setup-dates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 760px) {
+  .lease-setup,
+  .lease-setup-dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  /* One page of the contract to each sheet of paper, in order. */
+  .lease-page {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .lease-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
 }

@@ -58,7 +58,7 @@ test('records, the directory edition and sign-in accounts are kept apart and sur
     db.replaceAll({ state: { stalls: [] }, idCounters: {} });
     db.clearAll();
     assert.equal(db.loadAccounts().length, 1);
-    assert.equal(db.stats().schemaVersion, 9);
+    assert.equal(db.stats().schemaVersion, 10);
 
     // The snapshot taken before the directory update is a complete, readable copy.
     const copy = join(folder, 'before.db');
@@ -100,6 +100,83 @@ test('an ended tenancy keeps its rent payments and keepers after the tenant row 
     assert.equal(ended.rent, 1000);
     assert.ok(!('paymentsJson' in ended) && !('keepersJson' in ended) && !('meterElectricity' in ended));
     assert.equal(db.stats().counts.endedTenancies, 1);
+  } finally {
+    db.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('a 2x2 photo and the stall an applicant asked for survive a reopen; an older database gains both columns', { skip: !db && 'better-sqlite3 is not built for this Node' }, async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'pmrms-db-'));
+  const file = join(folder, 'market-records.db');
+  const photo = 'data:image/jpeg;base64,dGVzdA==';
+  const tenant = { id: 'TEN-001', name: 'Norida Lerios', stallId: 'KS-1', section: 'Kakanin', rent: 1000, status: 'Active', applicantId: 'APP-001', photo, keepers: [], meters: { Electricity: '', Water: '' }, rentDueDay: 5, rentPayments: {} };
+  try {
+    // A database from before photos and before applications kept their stall:
+    // tenants without a photo column, applicants with only the old stallType.
+    const Database = require('better-sqlite3');
+    const old = new Database(file);
+    old.exec(`CREATE TABLE tenants (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', barangay TEXT NOT NULL DEFAULT '', stallId TEXT NOT NULL DEFAULT '', section TEXT NOT NULL DEFAULT '', rent REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'Active', applicantId TEXT, position INTEGER NOT NULL DEFAULT 0);
+              CREATE TABLE applicants (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '', stallType TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'Pending Review', dateApplied TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL DEFAULT 0);
+              INSERT INTO applicants (id, name) VALUES ('APP-002', 'Filed before photos');`);
+    old.close();
+
+    db.open(file);
+    db.save({
+      state: {
+        applicants: [{ id: 'APP-001', name: 'Norida Lerios', phone: '—', stallId: 'KS-1', status: 'Approved', dateApplied: '2026-12-01', requirements: ['2x2 ID Photo'], photo }, { id: 'APP-002', name: 'Filed before photos', phone: '—', status: 'Incomplete', dateApplied: '', requirements: [] }],
+        tenants: [tenant],
+        endedTenancies: [{ ...tenant, id: 'TEN-000', endedOn: '2026-11-30', endReason: 'Stall KS-2 released to Available', endedBy: '' }],
+      },
+      idCounters: {},
+    });
+    db.close();
+
+    db.open(file);
+    const { state } = db.load();
+    assert.equal(state.tenants[0].photo, photo);
+    assert.equal(state.applicants.find((a) => a.id === 'APP-001').photo, photo);
+    assert.equal(state.applicants.find((a) => a.id === 'APP-002').photo, '');
+    assert.equal(state.endedTenancies[0].photo, photo);
+    // The stall asked for comes back; "Decide later" comes back as no stall.
+    assert.equal(state.applicants.find((a) => a.id === 'APP-001').stallId, 'KS-1');
+    assert.ok(!('stallId' in state.applicants.find((a) => a.id === 'APP-002')));
+    assert.ok(!('stallType' in state.applicants[0]), 'the old column is not read back');
+  } finally {
+    db.close();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('a save rewrites only the rows that changed, and a reopen or reset forgets what was written', { skip: !db && 'better-sqlite3 is not built for this Node' }, async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'pmrms-db-'));
+  const file = join(folder, 'market-records.db');
+  const photo = `data:image/jpeg;base64,${'A'.repeat(40000)}`;
+  const tenant = (id, extra = {}) => ({ id, name: `Tenant ${id}`, phone: '', barangay: '', stallId: id, section: 'Kakanin', rent: 1000, status: 'Active', photo, keepers: [], meters: { Electricity: '', Water: '' }, rentDueDay: 5, rentPayments: {}, ...extra });
+  try {
+    db.open(file);
+    const state = { tenants: [tenant('KS-1'), tenant('KS-2'), tenant('KS-3')] };
+    assert.equal(db.save({ state, idCounters: {} }).written, 3);
+    // Nothing changed: nothing is written again, photos included.
+    assert.equal(db.save({ state, idCounters: {} }).written, 0);
+    // One tenant's rent changes: only that row is written.
+    const next = { tenants: [state.tenants[0], tenant('KS-2', { rent: 1500 }), state.tenants[2]] };
+    assert.equal(db.save({ state: next, idCounters: {} }).written, 1);
+    // A removed tenant is deleted, and adding it back writes it again.
+    assert.equal(db.save({ state: { tenants: next.tenants.slice(0, 2) }, idCounters: {} }).written, 0);
+    assert.equal(db.save({ state: next, idCounters: {} }).written, 1);
+    db.close();
+
+    db.open(file);
+    const loaded = db.load();
+    assert.deepEqual(loaded.state.tenants.map((t) => [t.id, t.rent, t.photo.length]), [['KS-1', 1000, photo.length], ['KS-2', 1500, photo.length], ['KS-3', 1000, photo.length]]);
+    // After a reopen the first save writes everything once more, then settles.
+    assert.equal(db.save({ state: next, idCounters: {} }).written, 3);
+    assert.equal(db.save({ state: next, idCounters: {} }).written, 0);
+    // After a reset the same records are written back in full.
+    db.clearAll();
+    assert.equal(db.save({ state: next, idCounters: {} }).written, 3);
+    assert.equal(db.load().state.tenants.length, 3);
   } finally {
     db.close();
     rmSync(folder, { recursive: true, force: true });
@@ -207,7 +284,7 @@ test('a 0.3.1 database with a contract keyed in on a tenant opens with LCA ticke
     const { state } = db.load();
     assert.equal(state.stalls.find((s) => s.id === 'FS-1').lca, true);
     assert.equal(state.stalls.find((s) => s.id === 'FS-2').lca, false);
-    assert.equal(db.stats().schemaVersion, 9);
+    assert.equal(db.stats().schemaVersion, 10);
   } finally {
     db.close();
     rmSync(folder, { recursive: true, force: true });
