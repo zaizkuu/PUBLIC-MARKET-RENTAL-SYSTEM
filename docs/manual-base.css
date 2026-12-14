@@ -571,3 +571,6 @@ td.tour-n { background: none !important; border-radius: 0; width: 30px; }
 td.tour-n b { display: inline-block; width: 20px; height: 20px; line-height: 20px; border-radius: 50%; background: var(--gold); color: #fff; font-size: 0.95em; }
 .task > h3, .task-when, .trouble-first .ref-box-title { break-after: avoid; }
 .task > h3 + .task-when { break-before: avoid; }
+
+/* Concise edition: the generator removes .full-only and shows .short-only */
+.short-only { display: none !important; }

@@ -17,6 +17,7 @@
  *
  * Usage:  node scripts/generate-manual-pdf.mjs            (user manual)
  *         node scripts/generate-manual-pdf.mjs install    (installation manual)
+ *         node scripts/generate-manual-pdf.mjs short      (concise user manual)
  *         (set PUPPETEER_EXECUTABLE_PATH to use a Chrome already installed)
  * Output: docs/PMRMS_User_Manual.pdf or docs/PMRMS_Installation_Manual.pdf
  */
@@ -57,7 +58,19 @@ const DOCS = {
     meta: 'Installation Manual &nbsp;·&nbsp; Document No. PMRMS&#8209;IM&#8209;001 &nbsp;·&nbsp; Version 1.0<br>For installer version 0.4.0 &nbsp;·&nbsp; December 2026 &nbsp;·&nbsp; Controlled copy',
   },
 };
-const docKey = process.argv[2] === 'install' ? 'install' : 'user';
+DOCS.short = {
+  ...DOCS.user,
+  short: 'Operator’s User Manual · Concise Edition',
+  out: 'PMRMS_User_Manual_Concise.pdf',
+  concise: true,
+  title: 'Tanauan Public Market Rental Monitoring System — Operator’s User Manual (Concise Edition)',
+  subject: 'Concise edition of version 3.0, for system version 0.4.0',
+  edition: 'Concise edition &nbsp;·&nbsp; <b>System version 0.4.0</b>',
+  code: 'PMRMS-UM-001 · Version 3.0 C',
+  blurb: 'The everyday guide to the Public Market Rental Monitoring System: the first day, eighteen counter tasks step by step, the business rules and troubleshooting, for every officer of the Market Office.',
+  meta: 'Operator&rsquo;s User Manual, Concise Edition &nbsp;·&nbsp; Document No. PMRMS&#8209;UM&#8209;001 &nbsp;·&nbsp; Version 3.0 C<br>For system version 0.4.0 &nbsp;·&nbsp; December 2026 &nbsp;·&nbsp; Controlled copy',
+};
+const docKey = ['install', 'short'].includes(process.argv[2]) ? process.argv[2] : 'user';
 const DOC = DOCS[docKey];
 const htmlPath = path.join(projectRoot, 'docs', DOC.html);
 const outputPath = path.join(projectRoot, 'docs', DOC.out);
@@ -69,6 +82,26 @@ function makeBook(DOC) {
   const qa = (sel, root = document) => [...root.querySelectorAll(sel)];
   const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
   const cssString = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+
+  /* ---- concise edition: only Start Here, Appendices A, B and E ---- */
+  if (DOC.concise) {
+    qa('.full-only').forEach((e) => e.remove());
+    qa('.short-only').forEach((e) => e.classList.remove('short-only'));
+    const partEls = qa('.part');
+    const from = partEls.find((p) => text(q('.part-no', p)) === 'Part I');
+    const to = partEls.find((p) => text(q('.part-no', p)) === 'Appendices');
+    let node = from;
+    while (node && node !== to) { const next = node.nextSibling; node.remove(); node = next; }
+    qa('.chapter-header').forEach((h) => {
+      if (!['Appendix C', 'Appendix D'].includes(text(q('.chapter-num', h)))) return;
+      let n = h;
+      do { const next = n.nextSibling; n.remove(); n = next; }
+      while (n && !(n.nodeType === 1 && (n.classList.contains('chapter-header') || n.classList.contains('colophon'))));
+    });
+    qa('.cover-badge').forEach((b) => b.insertAdjacentHTML('beforeend', ' &middot; Concise'));
+  } else {
+    qa('.short-only').forEach((e) => e.remove());
+  }
 
   /* ---- covers ---- */
   const cover = q('.cover');

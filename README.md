@@ -65,7 +65,11 @@ The logic is in `src/security/accounts.ts`; the screens are
 There are two printed books. The Installation Manual (`docs/install-manual.html`
 → `docs/PMRMS_Installation_Manual.pdf`) covers installing, first setup,
 updating, moving and removing the system, and is built with
-`node scripts/generate-manual-pdf.mjs install`. Both books share
+`node scripts/generate-manual-pdf.mjs install`. A concise user manual for
+printing in several copies (`docs/PMRMS_User_Manual_Concise.pdf`, 28 pages: the
+Start Here guides, Appendices A, B and E) comes from the same `docs/manual.html`
+with `node scripts/generate-manual-pdf.mjs short`; text marked `full-only` is
+left out of it and text marked `short-only` appears only in it. All books share
 `docs/manual-base.css` (styles) and `docs/manual-book.css` (binding layout).
 
 The operator's manual is one document: `docs/manual.html` is the source, its
