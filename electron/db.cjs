@@ -23,7 +23,7 @@ const Database = require('better-sqlite3');
 
 /* Bumped whenever the statements below change shape. `migrate()` reads the
    number back out of the file to decide what still needs doing. */
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 10;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS stalls (
@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS tenants (
   rent        REAL NOT NULL DEFAULT 0,
   status      TEXT NOT NULL DEFAULT 'Active',
   applicantId TEXT,
+  photo       TEXT NOT NULL DEFAULT '',
   position    INTEGER NOT NULL DEFAULT 0
 );
 
@@ -66,9 +67,10 @@ CREATE TABLE IF NOT EXISTS applicants (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL DEFAULT '',
   phone       TEXT NOT NULL DEFAULT '',
-  stallType   TEXT NOT NULL DEFAULT '',
+  stallId     TEXT NOT NULL DEFAULT '',
   status      TEXT NOT NULL DEFAULT 'Pending Review',
   dateApplied TEXT NOT NULL DEFAULT '',
+  photo       TEXT NOT NULL DEFAULT '',
   position    INTEGER NOT NULL DEFAULT 0
 );
 
@@ -227,6 +229,7 @@ CREATE TABLE IF NOT EXISTS ended_tenancies (
   endedOn          TEXT NOT NULL DEFAULT '',
   endReason        TEXT NOT NULL DEFAULT '',
   endedBy          TEXT NOT NULL DEFAULT '',
+  photo            TEXT NOT NULL DEFAULT '',
   keepersJson      TEXT NOT NULL DEFAULT '[]',
   paymentsJson     TEXT NOT NULL DEFAULT '{}',
   position         INTEGER NOT NULL DEFAULT 0
@@ -282,8 +285,8 @@ CREATE TABLE IF NOT EXISTS accounts (
 const TABLES = {
   stalls: ['id', 'section', 'tenant', 'status', 'lastInspection', 'permit', 'note', 'ownRent', 'lca'],
   tenants: ['id', 'name', 'phone', 'barangay', 'stallId', 'section', 'rent', 'status', 'applicantId',
-    'rentDueDay', 'meterElectricity', 'meterWater'],
-  applicants: ['id', 'name', 'phone', 'stallType', 'status', 'dateApplied'],
+    'rentDueDay', 'meterElectricity', 'meterWater', 'photo'],
+  applicants: ['id', 'name', 'phone', 'stallId', 'status', 'dateApplied', 'photo'],
   utilities: ['id', 'type', 'stallId', 'tenantId', 'tenantName', 'section', 'period', 'periodStart', 'periodEnd',
     'meterNumber', 'previousReading', 'currentReading', 'consumption', 'rate', 'fixedCharge', 'amount', 'status',
     'dateIssued', 'dueDate', 'notes', 'waterRatesJson'],
@@ -292,7 +295,7 @@ const TABLES = {
   activities: ['id', 'icon', 'iconColor', 'text', 'highlight', 'time'],
   officers: ['id', 'name', 'position', 'office', 'reportsTo', 'phone', 'email', 'status', 'appointed', 'photo'],
   endedTenancies: ['id', 'name', 'phone', 'barangay', 'stallId', 'section', 'rent', 'status', 'applicantId',
-    'rentDueDay', 'meterElectricity', 'meterWater', 'endedOn', 'endReason', 'endedBy', 'keepersJson', 'paymentsJson'],
+    'rentDueDay', 'meterElectricity', 'meterWater', 'endedOn', 'endReason', 'endedBy', 'photo', 'keepersJson', 'paymentsJson'],
   sectionRents: ['id', 'rent'],
   waterRates: ['id', 'rate'],
 };
@@ -358,6 +361,16 @@ const ADDED_COLUMNS = [
   // The tier rates a water bill was worked out on, as JSON; '' on a bill from
   // before tiered water billing.
   ['utility_bills', 'waterRatesJson', "TEXT NOT NULL DEFAULT ''"],
+  // The 2x2 ID photo (a JPEG data URL) on tenants, applicants and ended
+  // tenancies; '' where none is on file.
+  ['tenants', 'photo', "TEXT NOT NULL DEFAULT ''"],
+  ['applicants', 'photo', "TEXT NOT NULL DEFAULT ''"],
+  ['ended_tenancies', 'photo', "TEXT NOT NULL DEFAULT ''"],
+  // The stall an applicant asked for. Before this, the table kept only
+  // `stallType` (the kind of stall, from before applications named a stall),
+  // so the stall asked for was lost whenever the app was closed. The old
+  // column is left in place, unread.
+  ['applicants', 'stallId', "TEXT NOT NULL DEFAULT ''"],
 ];
 
 function addMissingColumns() {
@@ -403,6 +416,8 @@ function close() {
   db = null;
   // Prepared statements belong to the connection just closed.
   statementCache.clear();
+  // And what was last written is only known for that connection.
+  writtenRows.clear();
 }
 
 /* ============================================================
@@ -492,10 +507,16 @@ function readAll() {
   state.waterRates = state.waterRates.map((r) => ({ id: r.id, rate: Number(r.rate) || 0 }));
 
   const requirements = db.prepare('SELECT * FROM applicant_requirements ORDER BY applicantId, position').all();
-  state.applicants = state.applicants.map((applicant) => ({
-    ...applicant,
-    requirements: requirements.filter((r) => r.applicantId === applicant.id).map((r) => r.requirement),
-  }));
+  // No stall asked for comes back as no stallId at all, the shape the
+  // renderer gives an application filed with "Decide later".
+  state.applicants = state.applicants.map((applicant) => {
+    const row = {
+      ...applicant,
+      requirements: requirements.filter((r) => r.applicantId === applicant.id).map((r) => r.requirement),
+    };
+    if (!row.stallId) delete row.stallId;
+    return row;
+  });
 
   state.violations = state.violations.map((v) => ({ ...v, points: Number(v.points) || 0, offence: Number(v.offence) || 1 }));
 
@@ -555,6 +576,20 @@ function load() {
 
 /* Prepared statements are built once per table and reused for every save. */
 const statementCache = new Map();
+
+/* Each table's rows as this connection last wrote them, by id. The renderer
+   sends every record on every save, and a record can carry a 2x2 photo of
+   tens of kilobytes, so rewriting them all each time a rent box is ticked
+   would write megabytes to disk for one change. A row identical to the one
+   last written is skipped. Forgotten whenever the tables change some other
+   way (close, clearAll), so a skip never leaves a row out of date. */
+const writtenRows = new Map();
+
+function sameRow(before, row) {
+  if (!before) return false;
+  for (const column of Object.keys(row)) if (before[column] !== row[column]) return false;
+  return true;
+}
 
 function statementsFor(key) {
   if (statementCache.has(key)) return statementCache.get(key);
@@ -630,6 +665,9 @@ function bindable(record, columns, position, orderColumn = 'position') {
 function save(payload) {
   const state = payload && payload.state ? payload.state : {};
   const counters = payload && payload.idCounters ? payload.idCounters : {};
+  /* Rows written and removed by this save, remembered only once it commits. */
+  const wrote = [];
+  const removed = [];
 
   const write = db.transaction(() => {
     for (const [key, columns] of Object.entries(TABLES)) {
@@ -637,16 +675,24 @@ function save(payload) {
       if (!records) continue; // key absent — leave that table alone
 
       const { upsert, remove, ids } = statementsFor(key);
+      const known = writtenRows.get(key);
       const keep = new Set();
 
       records.forEach((record, index) => {
         if (!record || typeof record !== 'object' || !record.id) return;
-        keep.add(String(record.id));
-        upsert.run(bindable(record, columns, index, orderOf(key)));
+        const id = String(record.id);
+        keep.add(id);
+        const row = bindable(record, columns, index, orderOf(key));
+        if (known && sameRow(known.get(id), row)) return;
+        upsert.run(row);
+        wrote.push([key, id, row]);
       });
 
       for (const row of ids.all()) {
-        if (!keep.has(String(row.id))) remove.run(row.id);
+        if (!keep.has(String(row.id))) {
+          remove.run(row.id);
+          removed.push([key, String(row.id)]);
+        }
       }
     }
 
@@ -671,10 +717,16 @@ function save(payload) {
   });
 
   write();
+  for (const [key, id, row] of wrote) {
+    if (!writtenRows.has(key)) writtenRows.set(key, new Map());
+    writtenRows.get(key).set(id, row);
+  }
+  for (const [key, id] of removed) writtenRows.get(key)?.delete(id);
 
   const savedAt = new Date().toISOString();
   writeMeta('saved_at', savedAt);
-  return { savedAt, file: dbFile };
+  // `written` counts the record rows this save actually wrote.
+  return { savedAt, file: dbFile, written: wrote.length };
 }
 
 /* Keepers and requirements are child rows without a stable key of their own, so
@@ -802,6 +854,7 @@ function clearAll() {
     db.prepare('DELETE FROM id_counters').run();
   });
   wipe();
+  writtenRows.clear();
   writeMeta('saved_at', '');
 }
 
