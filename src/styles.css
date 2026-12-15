@@ -8142,3 +8142,24 @@ ul, ol {
     page-break-after: auto;
   }
 }
+
+
+/* The arrow on a slip's "Issued to" box drops the whole tenant list down. */
+.issued-to-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+}
+.issued-to-toggle:hover { background: var(--color-surface-hover); color: var(--color-text); }
+.issued-to-toggle .material-symbols-outlined { font-size: 20px; }

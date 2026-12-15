@@ -3068,8 +3068,6 @@ function App({ boot }: { boot: BootData }) {
           confirmLabel="Delete Violation" confirmDanger onConfirm={() => deleteViolation(violation)} onCancel={closeModal} />;
       })()}
       {printRequest && <PrintPreviewDialog signedIn={user.name} request={printRequest} billsOnRecord={state.utilities} onConfirm={confirmPrint} onCancel={() => setPrintRequest(null)} />}
-      {printJob && <div className="print-area"><ReceiptSheets receipts={printJob.receipts} printedBy={printJob.printedBy} printedAt={printJob.printedAt} /></div>}
-      {registerJob && <div className="print-area"><RegisterSheet job={registerJob} /></div>}
       {registerRequest && (
         <PaperChoiceDialog
           title={`Print — ${registerRequest.title}`}
@@ -3088,15 +3086,6 @@ function App({ boot }: { boot: BootData }) {
           onCancel={() => setReportRequest(false)}
         />
       )}
-      {reportJob && (
-        <div className="print-area report-print-area">
-          <AnalyticsPage
-            state={state} occupiedCount={occupiedCount} availableCount={availableCount} maintenanceCount={maintenanceCount}
-            generatedAt={reportJob.at} preparedBy={`${user.name} — ${user.position}`} printable
-            onExport={() => {}} onNavigate={() => {}}
-          />
-        </div>
-      )}
       {verifyRequest && (
         <VerificationPrintDialog
           signedIn={user.name}
@@ -3108,14 +3097,12 @@ function App({ boot }: { boot: BootData }) {
           onCancel={() => setVerifyRequest(null)}
         />
       )}
-      {verifyJob && <div className="print-area"><VerificationSheets slips={verifyJob.slips} /></div>}
       {contractRequest && (
         <LeaseContractPrintDialog
           applicant={liveApplicant(contractRequest)} tenants={state.tenants} stalls={state.stalls} officers={state.officers}
           onConfirm={confirmContract} onCancel={() => setContractRequest(null)}
         />
       )}
-      {contractJob && <div className="print-area"><LeaseContractPages contract={contractJob.contract} pages={contractJob.pages} /></div>}
 
       {modal.type === 'confirm-delete-bill' && <ConfirmDialog icon="delete" iconStyle="danger" title="Delete this bill?" description={`Bill ${(modal.data as UtilityBill).id} for stall ${(modal.data as UtilityBill).stallId} will be removed from the records. This cannot be undone; the logbook will keep a note of the bill and who deleted it.`} confirmLabel="Delete Bill" confirmDanger onConfirm={() => deleteBill((modal.data as UtilityBill).id)} onCancel={closeModal} />}
 
@@ -3131,6 +3118,22 @@ function App({ boot }: { boot: BootData }) {
         </div>
       )}
     </div>
+    {/* The sheets being printed sit outside the app shell: the print stylesheet
+       hides everything in #root but .print-area, and a sheet inside the shell
+       was hidden along with it, so every print came out blank. */}
+    {printJob && <div className="print-area"><ReceiptSheets receipts={printJob.receipts} printedBy={printJob.printedBy} printedAt={printJob.printedAt} /></div>}
+    {registerJob && <div className="print-area"><RegisterSheet job={registerJob} /></div>}
+    {reportJob && (
+      <div className="print-area report-print-area">
+        <AnalyticsPage
+          state={state} occupiedCount={occupiedCount} availableCount={availableCount} maintenanceCount={maintenanceCount}
+          generatedAt={reportJob.at} preparedBy={`${user.name} — ${user.position}`} printable
+          onExport={() => {}} onNavigate={() => {}}
+        />
+      </div>
+    )}
+    {verifyJob && <div className="print-area"><VerificationSheets slips={verifyJob.slips} /></div>}
+    {contractJob && <div className="print-area"><LeaseContractPages contract={contractJob.contract} pages={contractJob.pages} /></div>}
   </>);
 }
 
@@ -5593,6 +5596,9 @@ export function Modal({ title, subtitle, onClose, wide, narrow, stacked, sheet, 
     if (!stacked) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || screenLocked) return;
+      /* Escape in a box whose list of suggestions is open closes that list only. */
+      const target = e.target as HTMLElement | null;
+      if (target?.getAttribute?.('role') === 'combobox' && target.getAttribute('aria-expanded') === 'true') return;
       /* stopImmediatePropagation, not just stopPropagation: the form beneath
          listens on window too, and a plain stop would leave it to fire. */
       e.stopImmediatePropagation();
@@ -8935,6 +8941,127 @@ type SlipFor = {
   others: string;
 };
 
+/* How close a typed name is to a tenant's name: 0 is no match. Every word typed
+   that starts a word of the name counts most, then a word found inside one, then
+   a near spelling (one or two letters off), so "lerio", "noridan" and a typo
+   like "lerois" all bring up LERIOS, NORIDAN. */
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const keep = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = keep;
+    }
+  }
+  return row[b.length];
+}
+function nameCloseness(typed: string, name: string): number {
+  const words = searchKey(typed).split(' ').filter(Boolean);
+  const nameWords = searchKey(name).split(' ').filter(Boolean);
+  if (words.length === 0 || nameWords.length === 0) return 0;
+  let score = 0;
+  for (const w of words) {
+    if (nameWords.some((k) => k.startsWith(w))) score += 3;
+    else if (nameWords.some((k) => k.includes(w))) score += 2;
+    else if (w.length >= 4 && nameWords.some((k) => editDistance(w, k.slice(0, w.length + 1)) <= (w.length >= 6 ? 2 : 1))) score += 1;
+    else return 0;
+  }
+  return score;
+}
+
+/* "Issued to" on a verification slip: a box to type the name in, which lists
+   the closest tenants on record as you type. Picking one fills in its section
+   and stall no.; a name not on the list (a new lessee) is kept as typed; left
+   empty, the slip prints a line to write the name in by hand. */
+function IssuedToInput({ value, tenants, label, onType, onPick }: {
+  value: string; tenants: Tenant[]; label: string;
+  onType: (name: string) => void; onPick: (tenant: Tenant) => void;
+}) {
+  const listId = useId();
+  const listRef = useRef<HTMLUListElement>(null);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  /* Opening the box (or its arrow) drops down every tenant; typing narrows it. */
+  const [typed, setTyped] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const matches = useMemo(() => {
+    if (!typed || !searchKey(value)) return tenants;
+    return tenants
+      .map((t) => ({ t, score: nameCloseness(value, t.name) }))
+      .filter((m) => m.score > 0)
+      .sort((a, b) => b.score - a.score || a.t.name.localeCompare(b.t.name))
+      .slice(0, 8)
+      .map((m) => m.t);
+  }, [tenants, value, typed]);
+
+  useEffect(() => {
+    if (open) listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [open, active]);
+
+  const show = () => {
+    if (open) return;
+    setTyped(false);
+    setActive(Math.max(0, tenants.findIndex((t) => t.name === value)));
+    setOpen(true);
+  };
+  const pick = (t: Tenant) => { onPick(t); setOpen(false); };
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!open) { show(); return; }
+      setActive((i) => Math.max(0, Math.min(matches.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))));
+    } else if (e.key === 'Enter' && open && matches[active]) {
+      e.preventDefault();
+      pick(matches[active]);
+    } else if (e.key === 'Escape' && open) {
+      e.preventDefault();
+      e.stopPropagation(); // closes the list, not the dialog
+      setOpen(false);
+    }
+  };
+  const stall = (t: Tenant) => (t.stallId && t.stallId !== '—' ? t.stallId : '');
+
+  return (
+    <div className="search-select">
+      <span className="material-symbols-outlined search-select-icon" aria-hidden="true">person_search</span>
+      <input
+        ref={inputRef} className="form-input search-select-input" role="combobox" aria-label={label} aria-expanded={open} aria-controls={listId}
+        aria-autocomplete="list" aria-activedescendant={open && matches[active] ? `${listId}-${active}` : undefined}
+        autoComplete="off" spellCheck={false}
+        value={value} placeholder="Issued to — type a name, or blank to write in by hand"
+        onFocus={show} onClick={show} onBlur={() => setOpen(false)} onKeyDown={onKeyDown}
+        onChange={(e) => { onType(e.target.value); setTyped(true); setActive(0); setOpen(true); }}
+      />
+      <button
+        type="button" tabIndex={-1} className="issued-to-toggle" aria-label={open ? 'Close the list of tenants' : 'Show every tenant'}
+        onMouseDown={(e) => { e.preventDefault(); if (open) setOpen(false); else { inputRef.current?.focus(); show(); } }}
+      >
+        <span className="material-symbols-outlined" aria-hidden="true">{open ? 'expand_less' : 'expand_more'}</span>
+      </button>
+      {open && matches.length > 0 && (
+        <ul id={listId} ref={listRef} role="listbox" className="search-select-list">
+          {matches.map((t, i) => (
+            <li
+              key={t.id} id={`${listId}-${i}`} data-index={i} role="option" aria-selected={t.name === value}
+              className={`search-select-option${i === active ? ' active' : ''}${t.name === value ? ' chosen' : ''}`}
+              onMouseDown={(e) => { e.preventDefault(); pick(t); }} onMouseEnter={() => setActive(i)}
+            >
+              <span>{t.name}</span><span className="search-select-hint">{[stall(t), t.section].filter(Boolean).join(' · ')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {open && matches.length === 0 && value.trim() && (
+        <div id={listId} className="search-select-list search-select-empty" role="status">No tenant on record is close to “{value.trim()}”. It will print as typed.</div>
+      )}
+    </div>
+  );
+}
+
 export function VerificationPrintDialog({ stall, tenantName, tenants, existingIds, signedIn, onConfirm, onCancel }: {
   stall?: Stall; tenantName?: string; tenants: Tenant[]; existingIds: string[]; signedIn: string;
   onConfirm: (slips: Omit<VerificationSlip, 'controlNo'>[], paper: PaperSize) => void;
@@ -8960,6 +9087,18 @@ export function VerificationPrintDialog({ stall, tenantName, tenants, existingId
   const room = SLIPS_PER_SHEET - count;
 
   const editRow = (index: number, patch: Partial<SlipFor>) => setRows((prev) => prev.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  /* Tenants offered under "Issued to", by name. One person can hold more than
+     one stall, so each stall they hold is its own entry. */
+  const lessees = useMemo(
+    () => tenants
+      .filter((t) => t.name.trim())
+      .sort((a, b) => a.name.localeCompare(b.name) || compareStallNumbers(a.stallId, b.stallId)),
+    [tenants],
+  );
+  const pickLessee = (index: number, t: Tenant) => {
+    const hasStall = t.stallId && t.stallId !== '—';
+    editRow(index, { issuedTo: t.name, section: t.section || '', stallNo: hasStall ? t.stallId : '' });
+  };
   /* Tenants not already on the sheet, in stall order, to add with one choice. */
   const onSheet = new Set(rows.map((r) => r.stallNo.trim().toUpperCase()).filter(Boolean));
   const addableTenants = tenants
@@ -9056,7 +9195,10 @@ export function VerificationPrintDialog({ stall, tenantName, tenants, existingId
             <section className="slip-card" key={i} aria-label={`Slip ${i + 1}`}>
               <div className="slip-row">
                 <span className="slip-row-no" aria-hidden="true">{i + 1}</span>
-                <input className="form-input" aria-label={`Slip ${i + 1}: issued to`} value={row.issuedTo} placeholder="Issued to — blank to write in by hand" onChange={(e) => editRow(i, { issuedTo: e.target.value })} />
+                <IssuedToInput
+                  label={`Slip ${i + 1}: issued to`} value={row.issuedTo} tenants={lessees}
+                  onType={(name) => editRow(i, { issuedTo: name })} onPick={(t) => pickLessee(i, t)}
+                />
                 <select className="form-select" aria-label={`Slip ${i + 1}: section`} value={row.section} onChange={(e) => editRow(i, { section: e.target.value })}>
                   <option value="">Section — blank</option>
                   {[...new Set([row.section, ...SECTIONS].filter(Boolean))].map((s) => <option key={s} value={s}>{s}</option>)}
