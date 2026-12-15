@@ -18,6 +18,7 @@
  * Usage:  node scripts/generate-manual-pdf.mjs            (user manual)
  *         node scripts/generate-manual-pdf.mjs install    (installation manual)
  *         node scripts/generate-manual-pdf.mjs short      (concise user manual)
+ *         node scripts/generate-manual-pdf.mjs install-short (concise installation manual)
  *         (set PUPPETEER_EXECUTABLE_PATH to use a Chrome already installed)
  * Output: docs/PMRMS_User_Manual.pdf or docs/PMRMS_Installation_Manual.pdf
  */
@@ -63,6 +64,7 @@ DOCS.short = {
   short: 'Operator’s User Manual · Concise Edition',
   out: 'PMRMS_User_Manual_Concise.pdf',
   concise: true,
+  runOn: true,
   title: 'Tanauan Public Market Rental Monitoring System — Operator’s User Manual (Concise Edition)',
   subject: 'Concise edition of version 3.0, for system version 0.4.0',
   edition: 'Concise edition &nbsp;·&nbsp; <b>System version 0.4.0</b>',
@@ -70,7 +72,19 @@ DOCS.short = {
   blurb: 'The everyday guide to the Public Market Rental Monitoring System: the first day, eighteen counter tasks step by step, the business rules and troubleshooting, for every officer of the Market Office.',
   meta: 'Operator&rsquo;s User Manual, Concise Edition &nbsp;·&nbsp; Document No. PMRMS&#8209;UM&#8209;001 &nbsp;·&nbsp; Version 3.0 C<br>For system version 0.4.0 &nbsp;·&nbsp; December 2026 &nbsp;·&nbsp; Controlled copy',
 };
-const docKey = ['install', 'short'].includes(process.argv[2]) ? process.argv[2] : 'user';
+DOCS['install-short'] = {
+  ...DOCS.install,
+  short: 'Installation Manual · Concise Edition',
+  tocChaptersOnly: true,
+  out: 'PMRMS_Installation_Manual_Concise.pdf',
+  runOn: true,
+  title: 'Tanauan Public Market Rental Monitoring System — Installation Manual (Concise Edition)',
+  subject: 'Concise edition of version 1.0, for installer version 0.4.0',
+  edition: 'Concise edition &nbsp;·&nbsp; <b>Installer version 0.4.0</b>',
+  code: 'PMRMS-IM-001 · Version 1.0 C',
+  meta: 'Installation Manual, Concise Edition &nbsp;·&nbsp; Document No. PMRMS&#8209;IM&#8209;001 &nbsp;·&nbsp; Version 1.0 C<br>For installer version 0.4.0 &nbsp;·&nbsp; December 2026 &nbsp;·&nbsp; Controlled copy',
+};
+const docKey = ['install', 'short', 'install-short'].includes(process.argv[2]) ? process.argv[2] : 'user';
 const DOC = DOCS[docKey];
 const htmlPath = path.join(projectRoot, 'docs', DOC.html);
 const outputPath = path.join(projectRoot, 'docs', DOC.out);
@@ -98,10 +112,14 @@ function makeBook(DOC) {
       do { const next = n.nextSibling; n.remove(); n = next; }
       while (n && !(n.nodeType === 1 && (n.classList.contains('chapter-header') || n.classList.contains('colophon'))));
     });
-    qa('.cover-badge').forEach((b) => b.insertAdjacentHTML('beforeend', ' &middot; Concise'));
+  } else if (DOC.runOn) {
+    qa('.full-only').forEach((e) => e.remove());
+    qa('.short-only').forEach((e) => e.classList.remove('short-only'));
   } else {
     qa('.short-only').forEach((e) => e.remove());
   }
+
+  if (DOC.runOn) qa('.cover-badge').forEach((b) => b.insertAdjacentHTML('beforeend', ' &middot; Concise'));
 
   /* ---- covers ---- */
   const cover = q('.cover');
@@ -243,10 +261,11 @@ function makeBook(DOC) {
   rules.push(`@page contents:right { @top-right { content: "Contents"; } }`);
   /* The concise edition runs its guides and appendices on without page
      breaks or part openers, in slightly smaller type, to save paper. */
-  if (DOC.concise) {
+  if (DOC.runOn) {
     qa('section.book-part').forEach((e) => e.remove());
     qa('.book-toc .t-part .pg').forEach((e) => e.remove());
     qa('section.book-chapter').forEach((e) => { e.style.page = 'pc'; });
+    if (DOC.tocChaptersOnly) qa('.book-toc .t-sec').forEach((e) => e.remove());
     rules.push(`@page pc:right { @top-right { content: ${cssString(DOC.short)}; } }`);
     rules.push(`html { font-size: 9.4pt; line-height: 1.45; }
       .book-chapter > .chapter-header { margin-top: 9mm; }
