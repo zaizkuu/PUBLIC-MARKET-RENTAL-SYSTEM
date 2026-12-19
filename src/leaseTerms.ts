@@ -134,3 +134,11 @@ export function businessForSection(section: string): string {
   if (!section || /^(temporary|\d+(st|nd|rd|th) floor)$/i.test(section.trim())) return '';
   return `selling ${section.trim().toLowerCase().replace(/\s*&\s*/g, ' and ')}`;
 }
+
+const COUNT_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+
+/** A count as legal documents write it: "three (3)"; past twenty, the figure alone. */
+export function countInWords(n: number): string {
+  return Number.isInteger(n) && n >= 0 && n < COUNT_WORDS.length ? `${COUNT_WORDS[n]} (${n})` : String(n);
+}

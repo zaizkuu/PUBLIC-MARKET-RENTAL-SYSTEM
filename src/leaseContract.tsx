@@ -2,7 +2,7 @@ import { Fragment, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { PAPER, PAGE_MARGIN_MM } from './printPreview';
 import type { PaperSize } from './printPreview';
-import { BLANK, LEASE_TERMS, OTHER_PROVISIONS, contractDay, contractName, longDate, rentFigure } from './leaseTerms';
+import { BLANK, LEASE_TERMS, OTHER_PROVISIONS, contractDay, contractName, countInWords, longDate, rentFigure } from './leaseTerms';
 import type { LeaseContract } from './leaseTerms';
 
 /* ---------- The Contract of Lease, laid out page by page ----------
@@ -21,7 +21,8 @@ const PAD = { top: 12, side: 17.4, bottom: 12 };
    than on screen can never push the last paragraph off it. */
 const SLACK_MM = 3;
 
-type Part = { key: string; node: ReactNode; keepNext?: boolean };
+/* keepNext: goes over with the part after it. newPage: always starts a page. */
+type Part = { key: string; node: ReactNode; keepNext?: boolean; newPage?: boolean };
 
 /* A filled-in blank prints underlined, as it would be typed on the form; an
    empty one prints the document's own line. */
@@ -29,7 +30,7 @@ function Fill({ value, blank }: { value: string; blank: string }) {
   return value ? <span className="lease-fill">{value}</span> : <>{blank}</>;
 }
 
-function contractParts(c: LeaseContract): Part[] {
+function contractParts(c: LeaseContract, pageCount?: number): Part[] {
   const day = contractDay(c.signedOn);
   const rent = rentFigure(c.monthlyRent);
   const term3 = LEASE_TERMS[2].split(/\{from\}|\{to\}/);
@@ -160,6 +161,93 @@ function contractParts(c: LeaseContract): Part[] {
         </div>
       ),
     },
+    {
+      key: 'witnesses',
+      node: (
+        <div className="lease-part lease-witnesses">
+          <div className="lease-strong">SIGNED IN THE PRESENCE OF:</div>
+          <div className="lease-witness-lines">
+            <div className="lease-witness-line">Witness</div>
+            <div className="lease-witness-line">Witness</div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      /* The notarial acknowledgment, as the 2004 Rules on Notarial Practice
+         (A.M. No. 02-8-13-SC) word it: Rule II Sec. 1 for the certificate,
+         Sec. 12 for competent evidence of identity, Rule VIII Sec. 2 and
+         Bar Matter No. 1922 for the notary's commission details under the
+         signature, and Rule VI Sec. 2(e) for the Doc./Page/Book/Series entry
+         of the notarial register. It starts its own page, as the notary's
+         page is usually kept. */
+      key: 'acknowledgment', newPage: true,
+      node: (
+        <div className="lease-part lease-notary">
+          <div className="lease-venue">
+            <span>REPUBLIC OF THE PHILIPPINES</span><span>)</span><span />
+            <span>PROVINCE OF LEYTE</span><span>)</span><span>S.S.</span>
+            <span>MUNICIPALITY OF TANAUAN</span><span>)</span><span />
+          </div>
+          <div className="lease-heading">ACKNOWLEDGMENT</div>
+          <p className="lease-para">
+            BEFORE ME, a Notary Public for and in the Municipality of Tanauan, Province of Leyte, Philippines,
+            this {BLANK.day} day of {BLANK.month}, 20{BLANK.year}, personally appeared the following persons, with their
+            competent evidence of identity:
+          </p>
+          <table className="lease-id-table">
+            <thead>
+              <tr><th>Name</th><th>Competent Evidence of Identity (ID and No.)</th><th>Date / Place Issued or Valid Until</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>{c.lessee.trim() ? contractName(c.lessee) : ''}<div className="lease-id-role">Lessee</div></td>
+                <td /><td />
+              </tr>
+              <tr>
+                <td>{c.officeHead.trim().toUpperCase()}<div className="lease-id-role">for the Lessor</div></td>
+                <td /><td />
+              </tr>
+            </tbody>
+          </table>
+          <p className="lease-para">
+            known to me and to me known to be the same persons who executed the foregoing Contract of Lease, and they
+            acknowledged to me that the same is their free and voluntary act and deed, and that of the entity they represent.
+          </p>
+          <p className="lease-para">
+            This instrument, consisting of {pageCount ? <span className="lease-fill">{countInWords(pageCount)}</span> : BLANK.day} pages,
+            including the page on which this acknowledgment is written, refers to a Contract of Lease over Market
+            Stall <span className="lease-nowrap">No. <Fill value={c.stallNo.trim()} blank={BLANK.stall} /></span>, and has been
+            signed by the parties and their instrumental witnesses on each and every page thereof.
+          </p>
+          <p className="lease-para">
+            WITNESS MY HAND AND SEAL this {BLANK.day} day of {BLANK.month}, 20{BLANK.year} at
+            Tanauan, Leyte, Philippines.
+          </p>
+          <div className="lease-notary-foot">
+            <div className="lease-register">
+              <div>Doc. No. ______;</div>
+              <div>Page No. ______;</div>
+              <div>Book No. ______;</div>
+              <div>Series of 20____.</div>
+            </div>
+            <div className="lease-notary-sign">
+              <div className="lease-sign-name" />
+              <div className="lease-sign-role">Notary Public</div>
+              <div className="lease-commission">
+                <div>Notarial Commission No. __________</div>
+                <div>Commission expires on December 31, 20____</div>
+                <div>Roll of Attorneys No. __________</div>
+                <div>PTR No. ________ / ________ / ________</div>
+                <div>IBP No. ________ / ________ / ________</div>
+                <div>MCLE Compliance No. __________</div>
+                <div>Office Address: ____________________</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ),
+    },
   ];
   return parts;
 }
@@ -175,12 +263,12 @@ function pageBox(paper: PaperSize) {
 
 /* Deals the parts onto pages: a part that would run past the foot of the page
    starts the next one, and so does a heading whose paragraph would. */
-function dealPages(heights: number[], room: number, keepNext: boolean[]): number[][] {
+function dealPages(heights: number[], room: number, keepNext: boolean[], newPage: boolean[]): number[][] {
   const pages: number[][] = [[]];
   let used = 0;
   heights.forEach((h, i) => {
     const need = h + (keepNext[i] && i + 1 < heights.length ? heights[i + 1] : 0);
-    if (used > 0 && used + need > room) {
+    if (used > 0 && (newPage[i] || used + need > room)) {
       pages.push([]);
       used = 0;
     }
@@ -216,7 +304,7 @@ export function LeaseContractMeasure({ contract, paper, onPages }: { contract: L
       const room = roomEl.getBoundingClientRect().height;
       const heights = Array.from(root.querySelectorAll(':scope > .lease-body > .lease-part')).map((el) => el.getBoundingClientRect().height);
       if (room <= 0 || heights.length !== parts.length) return;
-      const pages = dealPages(heights, room, parts.map((p) => !!p.keepNext));
+      const pages = dealPages(heights, room, parts.map((p) => !!p.keepNext), parts.map((p) => !!p.newPage));
       const key = JSON.stringify(pages);
       if (key === last.current) return;
       last.current = key;
@@ -240,8 +328,8 @@ export function LeaseContractMeasure({ contract, paper, onPages }: { contract: L
 /* The contract as printed pages: `pages` from LeaseContractMeasure, for the
    same paper. Until it has measured, the whole contract is one page. */
 export function LeaseContractPages({ contract, pages }: { contract: LeaseContract; pages: number[][] | null }) {
-  const parts = contractParts(contract);
-  const laid = pages ?? [parts.map((_, i) => i)];
+  const laid = pages ?? [contractParts(contract).map((_, i) => i)];
+  const parts = contractParts(contract, laid.length);
   return (
     <>
       {laid.map((onPage, n) => (
