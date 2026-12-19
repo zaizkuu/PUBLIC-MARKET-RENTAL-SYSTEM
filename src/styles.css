@@ -6806,7 +6806,7 @@ ul, ol {
      height, and the printer fed a blank sheet for every page of it. Take
      everything but the sheet being printed out of the layout altogether, so
      the job is exactly as many pages as the sheets themselves. */
-  body.printing #root > :not(.print-area) {
+  body.printing #root > :not(.print-area):not(.print-watermark) {
     display: none !important;
   }
 
@@ -8163,3 +8163,60 @@ ul, ol {
 }
 .issued-to-toggle:hover { background: var(--color-surface-hover); color: var(--color-text); }
 .issued-to-toggle .material-symbols-outlined { font-size: 20px; }
+
+/* ============================================================
+   Anti-forgery watermark — on everything the system prints
+   ============================================================
+   A large outlined "OFFICIAL COPY" across the sheet over a fine diagonal
+   pattern naming the market and who printed it when (see printPreview.tsx).
+   Fixed, so the browser repeats it on every page; laid over the sheet rather
+   than under it, so the tinted blocks on a receipt cannot hide it. */
+.print-watermark {
+  display: none;
+}
+
+.print-watermark,
+.print-preview-scale .receipt-sheet::after,
+.print-preview-scale .slip-sheet::after,
+.print-preview-scale .lease-page::after {
+  pointer-events: none;
+  background-image: var(--print-watermark-mark), var(--print-watermark-tile), var(--print-watermark-tile);
+  background-repeat: no-repeat, repeat, repeat;
+  background-position: center, 0 0, 36mm 24mm;
+  background-size: 92% 92%, 72mm 48mm, 72mm 48mm;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* The previews show the same mark on each sheet, over its printed area. */
+.print-preview-scale .receipt-sheet,
+.print-preview-scale .slip-sheet {
+  position: relative;
+}
+
+.print-preview-scale .receipt-sheet::after,
+.print-preview-scale .slip-sheet::after,
+.print-preview-scale .lease-page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+
+.print-preview-scale .receipt-sheet::after,
+.print-preview-scale .slip-sheet::after {
+  inset: 8mm;
+}
+
+@media print {
+  .print-watermark {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+  }
+
+  body.printing .print-watermark {
+    visibility: visible !important;
+  }
+}

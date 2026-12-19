@@ -16,7 +16,7 @@ import AccountSettings from './security/AccountSettings';
 import { officeAccounts, normalizeAccount, initialsOf } from './security/accounts';
 import type { Account } from './security/accounts';
 import type { BackupStatus, DatabaseStats, IdCounters } from './db';
-import { usePaperZoom, PaperSizePicker, PAPER, PAPER_SIZES, applyPrintPaper } from './printPreview';
+import { usePaperZoom, PaperSizePicker, PAPER, PAPER_SIZES, applyPrintPaper, stampPrintWatermark, PrintWatermark } from './printPreview';
 import { LeaseContractMeasure, LeaseContractPages } from './leaseContract';
 import { businessForSection, contractName, leaseEnds, longDate } from './leaseTerms';
 import type { LeaseContract } from './leaseTerms';
@@ -1985,6 +1985,22 @@ function App({ boot }: { boot: BootData }) {
     setPrintRequest({ bills: batch, single: false });
   };
 
+  /* The anti-forgery watermark on everything printed names who printed it and
+     when. Kept current while signed in, and restamped as each print starts —
+     plain File > Print included — so the time on paper is the real one. The
+     analytics PDF is restamped as it is laid out, below. */
+  const watermarkName = user?.name ?? '';
+  useEffect(() => {
+    const stamp = () => stampPrintWatermark(watermarkName, manilaStamp());
+    stamp();
+    const timer = window.setInterval(stamp, 30_000);
+    window.addEventListener('beforeprint', stamp);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('beforeprint', stamp);
+    };
+  }, [watermarkName]);
+
   /* One tick so the receipt is laid out before the print dialog snapshots it.
      The body class is what narrows the print stylesheet down to the receipt —
      without it, the desktop app's own File > Print would print a blank page.
@@ -2161,6 +2177,7 @@ function App({ boot }: { boot: BootData }) {
     if (!reportJob) return;
     let dropped = false;
     applyPrintPaper(reportJob.paper);
+    stampPrintWatermark(userRef.current?.name ?? '', manilaStamp());
     document.body.classList.add('printing');
     const finish = () => setReportJob(null);
     const fileName = `Market Analytics Report ${isoDate(reportJob.at)}.pdf`;
@@ -3134,6 +3151,7 @@ function App({ boot }: { boot: BootData }) {
     )}
     {verifyJob && <div className="print-area"><VerificationSheets slips={verifyJob.slips} /></div>}
     {contractJob && <div className="print-area"><LeaseContractPages contract={contractJob.contract} pages={contractJob.pages} /></div>}
+    <PrintWatermark />
   </>);
 }
 
