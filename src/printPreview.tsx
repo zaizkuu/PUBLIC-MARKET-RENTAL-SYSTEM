@@ -219,3 +219,64 @@ export function PaperCalibration({ paper, onDone, onCancel }: { paper: PaperSize
     </div>
   );
 }
+
+/* ---------- Anti-forgery watermark ----------
+
+   Everything the system prints carries the same watermark, so a receipt, slip,
+   contract or register typed up somewhere else and passed off as the office's
+   is told apart at a glance: a large outlined "OFFICIAL COPY" across the
+   sheet, after the panel's sample, over a fine diagonal pattern of small text
+   naming the market and when and by whom the sheet was printed. A photocopy
+   picks the fine text up as a grey smudge, and a forged sheet has none of it.
+
+   It is one fixed-position layer, which the browser repeats on every printed
+   page, so a twelve-page register is marked on all twelve. The pictures are
+   kept in CSS custom properties on the page so the print previews can draw
+   the very same mark on each sheet they show. */
+const WATERMARK_INK = '#1f2937';
+
+function xmlText(text: string) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function svgUrl(svg: string) {
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/* The large outlined mark, drawn diagonally across a portrait sheet. */
+export function watermarkMarkSvg() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1400">`
+    + `<g transform="rotate(-54 500 700)" font-family="Arial, Helvetica, sans-serif" font-weight="900" text-anchor="middle" fill="none" stroke="${WATERMARK_INK}" stroke-opacity="0.2" stroke-width="2.5">`
+    + `<text x="500" y="610" font-size="70" letter-spacing="6">TANAUAN PUBLIC MARKET</text>`
+    + `<text x="500" y="770" font-size="168" letter-spacing="4">OFFICIAL COPY</text>`
+    + `</g></svg>`;
+}
+
+/* One tile of the fine pattern: the market's name over the print stamp. */
+export function watermarkTileSvg(stamp: string) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">`
+    + `<g transform="rotate(-30 150 100)" font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="${WATERMARK_INK}" fill-opacity="0.13">`
+    + `<text x="150" y="97" font-size="10.5" font-weight="700" letter-spacing="0.6">TANAUAN PUBLIC MARKET · OFFICIAL COPY</text>`
+    + `<text x="150" y="110" font-size="7.5">${xmlText(stamp)}</text>`
+    + `</g></svg>`;
+}
+
+/* The line printed in the fine pattern. */
+export function watermarkStamp(printedBy: string, printedAt: string) {
+  const by = printedBy.trim();
+  return `Printed ${printedAt}${by ? ` by ${by}` : ''}`;
+}
+
+/* Puts the watermark, stamped with who is printing and when, where the print
+   layer and the previews read it. Called on sign-in, every half minute, and
+   again the moment any print starts, so the time on paper is the real one. */
+export function stampPrintWatermark(printedBy: string, printedAt: string) {
+  const root = document.documentElement.style;
+  root.setProperty('--print-watermark-mark', svgUrl(watermarkMarkSvg()));
+  root.setProperty('--print-watermark-tile', svgUrl(watermarkTileSvg(watermarkStamp(printedBy, printedAt))));
+}
+
+/* The layer itself: hidden on screen, laid over every page on paper. */
+export function PrintWatermark() {
+  return <div className="print-watermark" aria-hidden="true" />;
+}
