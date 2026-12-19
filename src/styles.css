@@ -8261,8 +8261,7 @@ ul, ol {
 
 .print-watermark,
 .print-preview-scale .receipt-sheet::after,
-.print-preview-scale .slip-sheet::after,
-.print-preview-scale .lease-page::after {
+.print-preview-scale .slip-sheet::after {
   pointer-events: none;
   background-image: var(--print-watermark-mark), var(--print-watermark-tile), var(--print-watermark-tile);
   background-repeat: no-repeat, repeat, repeat;
@@ -8279,8 +8278,7 @@ ul, ol {
 }
 
 .print-preview-scale .receipt-sheet::after,
-.print-preview-scale .slip-sheet::after,
-.print-preview-scale .lease-page::after {
+.print-preview-scale .slip-sheet::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -8302,5 +8300,10 @@ ul, ol {
 
   body.printing .print-watermark {
     visibility: visible !important;
+  }
+
+  /* The contract of lease prints without it (Jon, 2026-12-19). */
+  body.printing-contract .print-watermark {
+    display: none !important;
   }
 }
