@@ -21,6 +21,8 @@ import { LeaseContractMeasure, LeaseContractPages } from './leaseContract';
 import { businessForSection, contractName, leaseEnds, longDate } from './leaseTerms';
 import type { LeaseContract } from './leaseTerms';
 import type { PaperSize } from './printPreview';
+import { cleanSignatories, collectionRows, collectionTotals, collectionsBySection, defaultSignatories, monthlyIncome, monthsEnding } from './collections';
+import type { CollectionRow, MonthlyIncome, Signatory } from './collections';
 import {
   SECTION_LIST, SECTION_NAMES, buildDirectory, sectionByCode, sectionInfo,
   parseStallId, renumberForSection, nextStallNumber, stallIdFor, compareStallNumbers, DIRECTORY_EDITION, DIRECTORY_SOURCE,
@@ -127,6 +129,18 @@ type RegisterJob = {
   subtitle: string;
   columns: string[];
   rows: string[][];
+  printedAt: string;
+  paper: PaperSize;
+};
+
+/* A report of rent collected between two dates, laid out for paper with the
+   names that sign its last page. */
+type CollectionJob = {
+  from: string;
+  to: string;
+  section: string;
+  rows: CollectionRow[];
+  signatories: Signatory[];
   printedAt: string;
   paper: PaperSize;
 };
@@ -1385,6 +1399,13 @@ const STALL_STATUS_SERIES: GraphSeries[] = [
   { key: 'Abandoned', label: 'Abandoned', tone: 'abandoned' },
 ];
 
+/* The market's income by month: rent and the two utilities. */
+const INCOME_SERIES: GraphSeries[] = [
+  { key: 'rent', label: 'Rent', tone: 'rent' },
+  { key: 'electricity', label: 'Electricity', tone: 'electricity' },
+  { key: 'water', label: 'Water', tone: 'water' },
+];
+
 const UTILITY_SERIES: GraphSeries[] = [
   { key: 'Electricity', label: 'Electricity', tone: 'electricity' },
   { key: 'Water', label: 'Water', tone: 'water' },
@@ -1966,7 +1987,12 @@ function App({ boot }: { boot: BootData }) {
   /* The analytics report laid out for a PDF, stamped when Export was pressed,
      once the paper it is laid out on has been chosen. */
   const [reportRequest, setReportRequest] = useState(false);
-  const [reportJob, setReportJob] = useState<{ at: Date; paper: PaperSize } | null>(null);
+  const [reportJob, setReportJob] = useState<{ at: Date; paper: PaperSize; signatories: Signatory[] } | null>(null);
+  /* The rent collection report: the dialog that picks its dates and signers
+     (opened on a section when started from a filtered register), then the
+     sheet laid out while it prints. */
+  const [collectionRequest, setCollectionRequest] = useState<{ section: string } | null>(null);
+  const [collectionJob, setCollectionJob] = useState<CollectionJob | null>(null);
 
   /* Verification slips run the same two steps. `verifyRequest` carries the
      stall the slip was started from, when it was started from one. */
@@ -2170,6 +2196,21 @@ function App({ boot }: { boot: BootData }) {
       document.body.classList.remove('printing');
     };
   }, [registerJob]);
+
+  /* The collection report prints the same way as a register. */
+  useEffect(() => {
+    if (!collectionJob) return;
+    applyPrintPaper(collectionJob.paper);
+    document.body.classList.add('printing');
+    const finish = () => setCollectionJob(null);
+    window.addEventListener('afterprint', finish);
+    const timer = window.setTimeout(() => window.print(), 80);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('afterprint', finish);
+      document.body.classList.remove('printing');
+    };
+  }, [collectionJob]);
 
   /* The analytics report as a PDF. Lay the report out for print, then in the
      desktop app ask where to save it and write the PDF straight there; in a
@@ -3004,10 +3045,10 @@ function App({ boot }: { boot: BootData }) {
           {active === 'dashboard' && <DashboardPage onViewStall={(id) => { const stall = state.stalls.find((s) => s.id === id); if (stall) setModal({ type: 'view-stall', data: stall }); }} state={state} search={searchTerm} occupiedCount={occupiedCount} pendingApplicants={pendingApplicants} outstandingUtilities={outstandingUtilities} unpaidBillCount={unpaidBills.length} onNavigate={setActive} />}
           {active === 'utilities' && <UtilityBillingPage onPrintList={printRegister} waterRates={state.waterRates} onSaveWaterRates={updateWaterRates} bills={state.utilities} tenants={state.tenants} stalls={state.stalls} search={searchTerm} onAdd={addBill} onView={(b) => setModal({ type: 'view-bill', data: b })} onToggleStatus={toggleBillStatus} onDelete={isAdmin ? (b) => setModal({ type: 'confirm-delete-bill', data: b }) : undefined} onPrint={requestPrint} onPrintBatch={requestPrintBatch} onRecordMeter={recordMeterNumber} onExport={() => { downloadCSV(['Bill ID','Type','Stall','Tenant','Section','Meter No.','Period Covered','Period Start','Period End','Previous','Current','Consumption','Unit','Rate','Amount','Surcharge %','Surcharge If Printed Today','Total If Printed Today','Status','Issued','Due'], state.utilities.map((b) => [b.id, b.type, b.stallId, b.tenantName || '—', b.section || '—', b.meterNumber || '—', billPeriodText(b), formatIsoDate(b.periodStart), formatIsoDate(b.periodEnd), String(b.previousReading), String(b.currentReading), String(b.consumption), UTILITY_PRESETS[b.type].unit, billRateText(b), b.amount.toFixed(2), String(SURCHARGE_RATES[b.type]), surchargeAmount(b).toFixed(2), amountWithSurcharge(b).toFixed(2), isOverdue(b) ? 'Overdue' : b.status, formatIsoDate(b.dateIssued), formatIsoDate(b.dueDate)]), 'utility-bills.csv'); showToast('Utility bills exported'); }} />}
           {active === 'stalls' && <StallManagementPage onVerify={(s) => setVerifyRequest({ stall: s })} onPrintList={printRegister} stalls={state.stalls} occupiedCount={occupiedCount} availableCount={availableCount} maintenanceCount={maintenanceCount} search={searchTerm} onAdd={() => setModal({ type: 'add-stall' })} onView={(s) => setModal({ type: 'view-stall', data: s })} onDelete={(s) => setModal({ type: 'confirm-delete-stall', data: s })} onSectionRents={() => setModal({ type: 'section-rents' })} />}
-          {active === 'tenants' && <TenantRecordsPage onPrintList={printRegister} tenants={state.tenants} stalls={state.stalls} ended={state.endedTenancies} violations={state.violations} search={searchTerm} onAdd={() => setModal({ type: 'add-tenant' })} onView={(t) => setModal({ type: 'view-tenant', data: t })} onDelete={(t) => setModal({ type: 'confirm-delete-tenant', data: t })} onSetRentPaid={setRentPaid} />}
+          {active === 'tenants' && <TenantRecordsPage onPrintList={printRegister} tenants={state.tenants} stalls={state.stalls} ended={state.endedTenancies} violations={state.violations} search={searchTerm} onAdd={() => setModal({ type: 'add-tenant' })} onView={(t) => setModal({ type: 'view-tenant', data: t })} onDelete={(t) => setModal({ type: 'confirm-delete-tenant', data: t })} onSetRentPaid={setRentPaid} onPrintCollections={(section) => setCollectionRequest({ section })} />}
           {active === 'applicants' && <ApplicantManagementPage onPrintList={printRegister} applicants={state.applicants} pendingApplicants={pendingApplicants} incompleteApplicants={incompleteApplicants} approvedApplicants={approvedApplicants} search={searchTerm} onAdd={() => setModal({ type: 'add-applicant' })} onView={(a) => setModal({ type: 'view-applicant', data: a })} onEdit={(a) => setModal({ type: 'edit-applicant', data: a })} onDelete={(a) => setModal({ type: 'confirm-delete-applicant', data: a })} />}
           {active === 'violations' && <ViolationsPage onPrintList={printRegister} violations={state.violations} search={searchTerm} onAdd={() => setModal({ type: 'add-violation' })} onView={(v) => setModal({ type: 'view-violation', data: v })} onEdit={(v) => setModal({ type: 'edit-violation', data: v })} onDelete={(v) => setModal({ type: 'confirm-delete-violation', data: v })} onExport={() => { downloadCSV(['Violation ID','Tenant','Code','Violation','Offence','Points','Status','Date Recorded','Date Reprimanded','Notes'], state.violations.map((v) => [v.id, v.tenant, violationCode(v.issue) || '—', v.issue, offenceLabel(v.offence), String(v.points), v.status, v.dateRecorded ? formatIsoDate(v.dateRecorded) : '—', v.dateResolved ? formatIsoDate(v.dateResolved) : '—', v.notes]), 'violations.csv'); showToast('Violations exported'); }} />}
-          {active === 'analytics' && <AnalyticsPage state={state} occupiedCount={occupiedCount} availableCount={availableCount} maintenanceCount={maintenanceCount} exporting={!!reportJob} onExport={() => setReportRequest(true)} onNavigate={setActive} />}
+          {active === 'analytics' && <AnalyticsPage state={state} occupiedCount={occupiedCount} availableCount={availableCount} maintenanceCount={maintenanceCount} exporting={!!reportJob} onExport={() => setReportRequest(true)} onNavigate={setActive} onPrintCollections={() => setCollectionRequest({ section: '' })} />}
           {active === 'logbook' && <LogbookPage canDelete={isAdmin} onPrintList={printRegister} logs={state.logs} search={searchTerm} onAdd={() => setModal({ type: 'add-log' })} onDelete={(l) => setModal({ type: 'confirm-delete-log', data: l })} onExport={() => { downloadCSV(['Date','Time','Type','Details','Visitors','Visitor Names','Recorded By'], state.logs.map(l => [l.date ? formatIsoDate(l.date) : '—', l.time, l.type, l.details, l.type === 'Visitation' && l.visitorCount ? String(l.visitorCount) : '—', (l.visitors ?? []).join('; ') || '—', l.recordedBy || '—']), 'logbook.csv'); showToast('Log exported'); }} />}
           {active === 'officers' && <OfficersPage officers={state.officers} search={searchTerm} onAdd={() => setModal({ type: 'add-officer' })} onView={(o) => setModal({ type: 'view-officer', data: o })} onEdit={(o) => setModal({ type: 'edit-officer', data: o })} onDelete={(o) => setModal({ type: 'confirm-delete-officer', data: o })} onPrintList={printRegister} onExport={() => { downloadCSV(['Officer ID', 'Name', 'Position', 'Office', 'Reports To', 'Status', 'Contact', 'Email', 'Appointed'], state.officers.map((o) => [o.id, o.name || 'Vacant', o.position, o.office, reportsToLabel(state.officers, o), o.status, formatPhone(o.phone) || '—', o.email || '—', o.appointed ? formatIsoDate(o.appointed) : '—']), 'market-officers.csv'); showToast('Market Officers exported'); }} />}
           {active === 'settings' && <SettingsPage isAdmin={isAdmin} accountPanel={<AccountSettings accounts={accounts} current={user} idleMinutes={idleMinutes} onIdleMinutes={chooseIdleMinutes} onChange={changeAccounts} />} automaticBackup={automaticBackup} backups={backups} state={state} lastSaved={lastSaved} onReset={() => setModal({ type: 'confirm-reset' })} onExport={() => { downloadJSON(state, `pmrms-backup-${todayIso()}.json`); showToast('Backup downloaded successfully'); }} onImport={(data: AppState) => { setState(data); showToast('Data imported successfully'); }} />}
@@ -3096,12 +3137,18 @@ function App({ boot }: { boot: BootData }) {
         />
       )}
       {reportRequest && (
-        <PaperChoiceDialog
-          title="Export the analytics report"
-          what="Laid out as a PDF on the paper you choose"
-          confirmLabel="Save as PDF"
-          onConfirm={(paper) => { setReportJob({ at: new Date(), paper }); setReportRequest(false); }}
+        <ReportExportDialog
+          defaults={defaultSignatories({ name: user.name, position: user.position }, marketSupervisor(state.officers))}
+          onConfirm={(paper, signatories) => { setReportJob({ at: new Date(), paper, signatories }); setReportRequest(false); }}
           onCancel={() => setReportRequest(false)}
+        />
+      )}
+      {collectionRequest && (
+        <CollectionReportDialog
+          tenants={state.tenants} ended={state.endedTenancies} section={collectionRequest.section}
+          defaults={defaultSignatories({ name: user.name, position: user.position }, marketSupervisor(state.officers))}
+          onConfirm={(job) => { setCollectionJob({ ...job, printedAt: manilaStamp() }); setCollectionRequest(null); }}
+          onCancel={() => setCollectionRequest(null)}
         />
       )}
       {verifyRequest && (
@@ -3141,11 +3188,12 @@ function App({ boot }: { boot: BootData }) {
        was hidden along with it, so every print came out blank. */}
     {printJob && <div className="print-area"><ReceiptSheets receipts={printJob.receipts} printedBy={printJob.printedBy} printedAt={printJob.printedAt} /></div>}
     {registerJob && <div className="print-area"><RegisterSheet job={registerJob} /></div>}
+    {collectionJob && <div className="print-area"><CollectionReportSheet job={collectionJob} /></div>}
     {reportJob && (
       <div className="print-area report-print-area">
         <AnalyticsPage
           state={state} occupiedCount={occupiedCount} availableCount={availableCount} maintenanceCount={maintenanceCount}
-          generatedAt={reportJob.at} preparedBy={`${user.name} — ${user.position}`} printable
+          generatedAt={reportJob.at} preparedBy={`${user.name} — ${user.position}`} printable signatories={reportJob.signatories}
           onExport={() => {}} onNavigate={() => {}}
         />
       </div>
@@ -3554,7 +3602,7 @@ function EarningsFigure({ label, value, basis, tone }: { label: string; value: s
    Tenant Records Page
    ============================================================ */
 
-export function TenantRecordsPage({ tenants, stalls, ended, violations, search, onAdd, onView, onDelete, onSetRentPaid, onPrintList }: { tenants: Tenant[]; stalls: Stall[]; ended: EndedTenancy[]; violations: Violation[]; search: string; onAdd: () => void; onView: (t: Tenant) => void; onDelete: (t: Tenant) => void; onSetRentPaid: (tenantId: string, period: string, paid: boolean) => void; onPrintList: (title: string, subtitle: string, columns: string[], rows: string[][]) => void; }) {
+export function TenantRecordsPage({ tenants, stalls, ended, violations, search, onAdd, onView, onDelete, onSetRentPaid, onPrintList, onPrintCollections }: { tenants: Tenant[]; stalls: Stall[]; ended: EndedTenancy[]; violations: Violation[]; search: string; onAdd: () => void; onView: (t: Tenant) => void; onDelete: (t: Tenant) => void; onSetRentPaid: (tenantId: string, period: string, paid: boolean) => void; onPrintList: (title: string, subtitle: string, columns: string[], rows: string[][]) => void; onPrintCollections?: (section: string) => void; }) {
   /* Open violations per person, flagged beside the name so they are seen
      without opening the record. */
   const openViolations = useMemo(() => {
@@ -3629,6 +3677,7 @@ export function TenantRecordsPage({ tenants, stalls, ended, violations, search, 
         <div className="page-actions">
           <button className="btn-outline" onClick={() => { setSectionFilter(''); setStatusFilter(''); setRentFilter(''); setCheckFilter(''); }}><span className="material-symbols-outlined">tune</span>Clear Filters</button>
           <button className="btn-outline" disabled={filtered.length === 0} title={filtered.length === 0 ? 'No records match the current filters' : undefined} onClick={printList}><span className="material-symbols-outlined">print</span>Print List</button>
+          {onPrintCollections && <button className="btn-outline" title="Print the rent collected between two dates: each tenant, the month paid, the date paid and the total, with signatories" onClick={() => onPrintCollections(sectionFilter)}><span className="material-symbols-outlined">receipt_long</span>Collection Report</button>}
           <button className="btn-primary" onClick={onAdd}><span className="material-symbols-outlined">add</span>New Tenant</button>
         </div>
       </div>
@@ -4762,8 +4811,11 @@ function ReportShare({ value, tone }: { value: number; tone?: string }) {
   );
 }
 
-function AnalyticsPage({ state, occupiedCount, availableCount, maintenanceCount, onExport, onNavigate, exporting, printable, preparedBy, generatedAt: exportedAt }: {
+function AnalyticsPage({ state, occupiedCount, availableCount, maintenanceCount, onExport, onNavigate, onPrintCollections, exporting, printable, preparedBy, signatories, generatedAt: exportedAt }: {
   state: AppState; occupiedCount: number; availableCount: number; maintenanceCount: number; onExport: () => void; onNavigate: (k: ModuleKey) => void;
+  onPrintCollections?: () => void;
+  /* Who signs the last page of the exported report. */
+  signatories?: Signatory[];
   /* Set while a PDF of this report is being made. */
   exporting?: boolean;
   /* The copy laid out for the PDF: no buttons, who prepared it, and when. */
@@ -4847,6 +4899,23 @@ function AnalyticsPage({ state, occupiedCount, availableCount, maintenanceCount,
       };
     });
   }, [state.utilities]);
+
+  /* Income over the last twelve months, ending with the month the report is
+     read in. */
+  const income = useMemo<MonthlyIncome[]>(
+    () => monthlyIncome(state.tenants, state.endedTenancies, state.utilities, monthsEnding(currentPeriod(), 12)),
+    [state.tenants, state.endedTenancies, state.utilities],
+  );
+  const incomeColumns = useMemo<GraphColumn[]>(() => income.map((m) => ({
+    label: new Date(Number(m.period.slice(0, 4)), Number(m.period.slice(5, 7)) - 1, 1).toLocaleDateString('en-US', { month: 'short' }),
+    caption: m.period.slice(0, 4),
+    values: { rent: m.rent, electricity: m.electricity, water: m.water },
+  })), [income]);
+  const incomeTotal = income.reduce((s, m) => s + m.total, 0);
+  const incomeRent = income.reduce((s, m) => s + m.rent, 0);
+  const incomeUtilities = incomeTotal - incomeRent;
+  const bestMonth = income.reduce<MonthlyIncome | null>((best, m) => (m.total > 0 && (!best || m.total > best.total) ? m : best), null);
+  const thisMonth = income[income.length - 1];
 
   const logRows = useMemo(
     () => LOG_TYPES.map((type) => ({ type, count: state.logs.filter((l) => l.type === type).length })),
@@ -4975,7 +5044,41 @@ function AnalyticsPage({ state, occupiedCount, availableCount, maintenanceCount,
         </div>
       </ReportSection>
 
-      <ReportSection index="V" title="Utility Billing and Collection" summary="Electricity and water charged to stalls, and how much of it has been settled." action={<button className="btn-outline-sm" onClick={() => onNavigate('utilities')}>Open Billing</button>}>
+      <ReportSection index="V" title="Income and Collections" summary="Money the market has taken in over the last twelve months: rent by the month it was paid, and utility bills marked paid by the month they cover." action={onPrintCollections && <button className="btn-outline-sm" onClick={onPrintCollections}><span className="material-symbols-outlined">print</span>Print Collection Report</button>}>
+        <div className="report-figures compact">
+          <ReportFigure label="Collected, 12 months" value={money(incomeTotal)} basis={`${money(incomeRent)} rent · ${money(incomeUtilities)} utilities`} tone="success" />
+          <ReportFigure label={`Collected, ${formatPeriodShort(thisMonth.period)}`} value={money(thisMonth.total)} basis={`${money(thisMonth.rent)} rent so far this month`} />
+          <ReportFigure label="Best month" value={bestMonth ? money(bestMonth.total) : '—'} basis={bestMonth ? formatPeriod(bestMonth.period) : 'Nothing collected yet'} />
+        </div>
+        <div className="report-stack">
+          <div className="report-panel income-graph">
+            <div className="report-panel-head">Total income by month</div>
+            <StackedBarGraph columns={incomeColumns} series={INCOME_SERIES} format={(n) => (n >= 1000 ? `₱${(n / 1000).toFixed(1)}K` : `₱${Math.round(n)}`)} emptyText="No rent or utility payment has been recorded in the last twelve months." />
+          </div>
+          <div className="report-panel">
+            <div className="report-panel-head">Monthly totals</div>
+            <div className="report-table-wrap">
+              <table className="report-table">
+              <thead><tr><th>Month</th><th className="num">Rent</th><th className="num">Utilities</th><th className="num">Total</th></tr></thead>
+              <tbody>
+                {[...income].reverse().map((m) => (
+                  <tr key={m.period}>
+                    <td>{formatPeriodShort(m.period)}</td>
+                    <td className="num">{money(m.rent)}</td>
+                    <td className="num">{money(m.electricity + m.water)}</td>
+                    <td className="num"><strong>{money(m.total)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot><tr><td>12 months</td><td className="num">{money(incomeRent)}</td><td className="num">{money(incomeUtilities)}</td><td className="num">{money(incomeTotal)}</td></tr></tfoot>
+              </table>
+            </div>
+            <p className="report-note">Utility bills record no date paid, so a paid bill is counted in the month it covers.</p>
+          </div>
+        </div>
+      </ReportSection>
+
+      <ReportSection index="VI" title="Utility Billing and Collection" summary="Electricity and water charged to stalls, and how much of it has been settled." action={<button className="btn-outline-sm" onClick={() => onNavigate('utilities')}>Open Billing</button>}>
         <div className="report-split table-wide">
           <div className="report-panel">
             <div className="report-panel-head">Amount billed by section</div>
@@ -5013,7 +5116,7 @@ function AnalyticsPage({ state, occupiedCount, availableCount, maintenanceCount,
         </div>
       </ReportSection>
 
-      <ReportSection index="VI" title="Compliance and Violations" summary="Citations issued against tenants and their present standing." action={<button className="btn-outline-sm" onClick={() => onNavigate('violations')}>Open Register</button>}>
+      <ReportSection index="VII" title="Compliance and Violations" summary="Citations issued against tenants and their present standing." action={<button className="btn-outline-sm" onClick={() => onNavigate('violations')}>Open Register</button>}>
         <div className="report-figures compact">
           <ReportFigure label="Open Citations" value={String(openViolations)} basis="Awaiting compliance" tone={openViolations > 0 ? 'danger' : 'success'} />
           <ReportFigure label="Reprimanded" value={String(resolvedViolations)} basis={`${percent(ratio(resolvedViolations, state.violations.length))} of the register`} tone="success" />
@@ -5039,7 +5142,7 @@ function AnalyticsPage({ state, occupiedCount, availableCount, maintenanceCount,
         </div>
       </ReportSection>
 
-      <ReportSection index="VII" title="Logbook Activity" summary="Entries recorded in the market office logbook, by type." action={<button className="btn-outline-sm" onClick={() => onNavigate('logbook')}>Open Logbook</button>}>
+      <ReportSection index="VIII" title="Logbook Activity" summary="Entries recorded in the market office logbook, by type." action={<button className="btn-outline-sm" onClick={() => onNavigate('logbook')}>Open Logbook</button>}>
         <div className="report-table-wrap">
           <table className="report-table">
           <thead><tr><th>Entry Type</th><th className="num">Entries</th><th className="share">Share of logbook</th></tr></thead>
@@ -5064,10 +5167,11 @@ function AnalyticsPage({ state, occupiedCount, availableCount, maintenanceCount,
         <span className="material-symbols-outlined">verified</span>
         <p>
           {printable
-            ? `This report was compiled automatically from the records held on this workstation on ${stamp}. It is unsigned until certified by the Market Supervisor.`
-            : 'This report is compiled automatically from the records held on this workstation and is unsigned. Export it as a PDF for filing or presenting, and have it certified by the Market Supervisor before it is used outside the office.'}
+            ? `This report was compiled automatically from the records held on this workstation on ${stamp}. It is valid only when signed below.`
+            : 'This report is compiled automatically from the records held on this workstation. Export it as a PDF for filing or presenting; the exported copy ends with lines for the signatories you choose.'}
         </p>
       </footer>
+      {printable && signatories && <SignatoryBlock signatories={signatories} />}
     </div>
   );
 }
@@ -7509,6 +7613,232 @@ function RegisterSheet({ job }: { job: RegisterJob }) {
       <div className="register-foot">
         <span>{job.rows.length} record{job.rows.length === 1 ? '' : 's'}</span>
         <span>Checked by ______________________</span>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Signatories on printed reports ----------
+
+   A report that leaves the office is signed on its last page. The officer
+   printing it is asked who signs: the names typed are kept on this computer,
+   so the next report already carries them. */
+const signatoriesKey = 'pmrms-report-signatories';
+
+/* The Market Supervisor's seat on the officers board, if it is filled. */
+function marketSupervisor(officers: Officer[]) {
+  const head = officers.find((o) => o.name && nameKey(o.name) === nameKey(SUPERVISOR.name))
+    ?? officers.find((o) => o.name && o.position === SUPERVISOR.position);
+  return head ? { name: head.name, position: head.position } : undefined;
+}
+
+function useSignatories(defaults: Signatory[]) {
+  const [signatories, setSignatories] = useState<Signatory[]>(() => {
+    try {
+      const saved = localStorage.getItem(signatoriesKey);
+      if (!saved) return defaults;
+      const kept = cleanSignatories(JSON.parse(saved), defaults);
+      /* The preparer is whoever is printing now, unless they typed someone else. */
+      return kept.map((s, i) => (i === 0 && !s.name.trim() ? defaults[0] : s));
+    } catch { return defaults; }
+  });
+  const remember = (list: Signatory[]) => {
+    try { localStorage.setItem(signatoriesKey, JSON.stringify(list)); } catch { /* kept for this print only */ }
+  };
+  const update = (index: number, field: 'name' | 'position', value: string) =>
+    setSignatories((list) => list.map((s, i) => (i === index ? { ...s, [field]: value } : s)));
+  return { signatories, update, remember };
+}
+
+function SignatoryFields({ signatories, onChange }: { signatories: Signatory[]; onChange: (index: number, field: 'name' | 'position', value: string) => void }) {
+  return (
+    <div className="form-group">
+      <label className="form-label">Signatories on the last page</label>
+      <div className="signatory-fields">
+        {signatories.map((s, i) => (
+          <div className="signatory-field" key={s.role}>
+            <span className="signatory-field-role">{s.role}</span>
+            <input className="form-input" placeholder="Name (blank prints a line)" value={s.name} onChange={(e) => onChange(i, 'name', e.target.value)} aria-label={`${s.role} — name`} />
+            <input className="form-input" placeholder="Position" value={s.position} onChange={(e) => onChange(i, 'position', e.target.value)} aria-label={`${s.role} — position`} />
+          </div>
+        ))}
+      </div>
+      <p className="paper-size-note">Kept on this computer for the next report.</p>
+    </div>
+  );
+}
+
+/* The signature lines, kept together at the foot of the last page. */
+function SignatoryBlock({ signatories }: { signatories: Signatory[] }) {
+  return (
+    <div className="signatory-block">
+      {signatories.map((s) => (
+        <div className="signatory" key={s.role}>
+          <div className="signatory-role">{s.role}:</div>
+          <div className="signatory-line">{s.name.trim() ? s.name.trim().toUpperCase() : '\u00a0'}</div>
+          <div className="signatory-position">{s.position.trim() || 'Signature over printed name'}</div>
+          <div className="signatory-date">Date: ____________________</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* Paper and signatories for the analytics report PDF. */
+function ReportExportDialog({ defaults, onConfirm, onCancel }: { defaults: Signatory[]; onConfirm: (paper: PaperSize, signatories: Signatory[]) => void; onCancel: () => void }) {
+  const [paper, setPaper] = useState<PaperSize | ''>('');
+  const [missing, setMissing] = useState(false);
+  const { signatories, update, remember } = useSignatories(defaults);
+  const go = () => {
+    if (!paper) { setMissing(true); return; }
+    remember(signatories);
+    onConfirm(paper, signatories);
+  };
+  return (
+    <Modal title="Export the analytics report" subtitle="Laid out as a PDF on the paper you choose, signed on its last page" narrow onClose={onCancel}>
+      <SignatoryFields signatories={signatories} onChange={update} />
+      <div className="form-group">
+        <label className="form-label">Bond paper *</label>
+        <PaperSizePicker value={paper} onChange={(p) => { setPaper(p); setMissing(false); }} invalid={missing} />
+        {missing && <div className="form-error"><span className="material-symbols-outlined">error</span>Choose the bond paper the report is laid out on.</div>}
+      </div>
+      <div className="modal-footer" style={{ padding: '16px 0 0', borderTop: 'none', justifyContent: 'flex-end' }}>
+        <button className="btn-outline" onClick={onCancel}>Cancel</button>
+        <button className="btn-primary" onClick={go}><span className="material-symbols-outlined">picture_as_pdf</span>Save as PDF</button>
+      </div>
+    </Modal>
+  );
+}
+
+/* The rent collection report: who paid, for which month, on what day, and the
+   total, for the dates chosen. Opens on the current month to date. */
+function CollectionReportDialog({ tenants, ended, section: startSection, defaults, onConfirm, onCancel }: {
+  tenants: Tenant[]; ended: EndedTenancy[]; section: string; defaults: Signatory[];
+  onConfirm: (job: Omit<CollectionJob, 'printedAt'>) => void; onCancel: () => void;
+}) {
+  const today = todayIso();
+  const [from, setFrom] = useState(`${today.slice(0, 7)}-01`);
+  const [to, setTo] = useState(today);
+  const [section, setSection] = useState(startSection);
+  const [paper, setPaper] = useState<PaperSize | ''>('');
+  const [missing, setMissing] = useState(false);
+  const { signatories, update, remember } = useSignatories(defaults);
+  const rangeOk = !!from && !!to && from <= to;
+  const rows = useMemo(() => (rangeOk ? collectionRows(tenants, ended, { from, to, section }) : []), [tenants, ended, from, to, section, rangeOk]);
+  const totals = collectionTotals(rows);
+  const quick = (start: string, end: string) => { setFrom(start); setTo(end); };
+  const period = today.slice(0, 7);
+  const lastMonth = monthsEnding(period, 2)[0];
+  const go = () => {
+    if (!rangeOk || rows.length === 0) return;
+    if (!paper) { setMissing(true); return; }
+    remember(signatories);
+    onConfirm({ from, to, section, rows, signatories, paper });
+  };
+  return (
+    <Modal title="Print — Rent Collection Report" subtitle="Each tenant, the month paid, the date paid and the total collected, signed on the last page" onClose={onCancel}>
+      <div className="form-row">
+        <div className="form-group">
+          <label className="form-label" htmlFor="collection-from">Paid from *</label>
+          <input id="collection-from" className="form-input" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+        </div>
+        <div className="form-group">
+          <label className="form-label" htmlFor="collection-to">Paid to *</label>
+          <input id="collection-to" className="form-input" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+        </div>
+      </div>
+      <div className="collection-quick">
+        <button type="button" className="btn-outline-sm" onClick={() => quick(today, today)}>Today</button>
+        <button type="button" className="btn-outline-sm" onClick={() => quick(`${period}-01`, today)}>This month</button>
+        <button type="button" className="btn-outline-sm" onClick={() => quick(monthStartIso(lastMonth), monthEndIso(lastMonth))}>Last month</button>
+        <button type="button" className="btn-outline-sm" onClick={() => quick(`${today.slice(0, 4)}-01-01`, today)}>This year</button>
+      </div>
+      <div className="form-group">
+        <label className="form-label" htmlFor="collection-section">Section</label>
+        <select id="collection-section" className="form-input" value={section} onChange={(e) => setSection(e.target.value)}>
+          <option value="">All sections</option>
+          {sectionsIn([...tenants, ...ended]).map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </div>
+      <div className={`collection-summary${rows.length === 0 ? ' empty' : ''}`} role="status">
+        {!rangeOk ? 'The “to” date must be on or after the “from” date.'
+          : rows.length === 0 ? 'No rent was recorded as paid in these dates.'
+          : <><strong>{money(totals.collected)}</strong> collected · {totals.count} payment{totals.count === 1 ? '' : 's'} from {totals.tenants} tenant{totals.tenants === 1 ? '' : 's'}{totals.discount > 0 ? ` · ${money(totals.discount)} early-payment discount` : ''}</>}
+      </div>
+      <SignatoryFields signatories={signatories} onChange={update} />
+      <div className="form-group">
+        <label className="form-label">Bond paper in the printer *</label>
+        <PaperSizePicker value={paper} onChange={(p) => { setPaper(p); setMissing(false); }} invalid={missing} />
+        {missing && <div className="form-error"><span className="material-symbols-outlined">error</span>Choose the bond paper loaded in the printer.</div>}
+        <p className="paper-size-note">Choose the same paper size in the printer's own window when it opens.</p>
+      </div>
+      <div className="modal-footer" style={{ padding: '16px 0 0', borderTop: 'none', justifyContent: 'flex-end' }}>
+        <button className="btn-outline" onClick={onCancel}>Cancel</button>
+        <button className="btn-primary" disabled={!rangeOk || rows.length === 0} onClick={go}><span className="material-symbols-outlined">print</span>Print Report</button>
+      </div>
+    </Modal>
+  );
+}
+
+function CollectionReportSheet({ job }: { job: CollectionJob }) {
+  const totals = collectionTotals(job.rows);
+  const bySection = collectionsBySection(job.rows);
+  const range = job.from === job.to ? formatIsoDate(job.from) : `${formatIsoDate(job.from)} to ${formatIsoDate(job.to)}`;
+  return (
+    <div className="register-sheet collection-sheet">
+      <div className="register-head">
+        <img className="register-seal" src="./logo.jpg" alt="" />
+        <div className="register-headings">
+          <div className="register-title">Report of Rent Collections</div>
+          <div className="register-org">Tanauan Public Market · Market Office, Tanauan, Leyte</div>
+        </div>
+        <div className="register-meta">
+          <div className="register-scope">{job.section || 'All Sections'}</div>
+          <div>Paid {range}</div>
+          <div>Printed {job.printedAt}</div>
+        </div>
+      </div>
+      <table className="register-table">
+        <thead>
+          <tr><th className="num">No.</th><th>Date Paid</th><th>Tenant</th><th>Stall</th><th>Section</th><th>Month Paid</th><th className="amount">Rent</th><th className="amount">Discount</th><th className="amount">Amount Paid</th></tr>
+        </thead>
+        <tbody>
+          {job.rows.map((r, i) => (
+            <tr key={`${r.tenantId}-${r.period}`}>
+              <td className="num">{i + 1}</td>
+              <td className="nowrap">{r.paidOn ? formatIsoDate(r.paidOn) : 'Not recorded'}</td>
+              <td>{registerName(r.name)}{r.ended ? ' (ended)' : ''}</td>
+              <td className="nowrap">{r.stallId}</td>
+              <td>{r.section}</td>
+              <td className="nowrap">{formatPeriodShort(r.period)}</td>
+              <td className="amount">{money(r.rent)}</td>
+              <td className="amount">{r.discount > 0 ? `−${money(r.discount)}` : '—'}</td>
+              <td className="amount">{money(r.amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={6}>Total — {totals.count} payment{totals.count === 1 ? '' : 's'} from {totals.tenants} tenant{totals.tenants === 1 ? '' : 's'}</td>
+            <td className="amount">{money(totals.rent)}</td>
+            <td className="amount">{totals.discount > 0 ? `−${money(totals.discount)}` : '—'}</td>
+            <td className="amount">{money(totals.collected)}</td>
+          </tr>
+        </tfoot>
+      </table>
+      <div className="collection-close">
+        {bySection.length > 1 && (
+          <table className="register-table collection-by-section">
+            <thead><tr><th>Section</th><th className="amount">Payments</th><th className="amount">Collected</th></tr></thead>
+            <tbody>{bySection.map((s) => <tr key={s.section}><td>{s.section}</td><td className="amount">{s.count}</td><td className="amount">{money(s.collected)}</td></tr>)}</tbody>
+          </table>
+        )}
+        <div className="collection-grand-total">
+          <span>Total collections</span>
+          <strong>{money(totals.collected)}</strong>
+        </div>
+        <p className="collection-certify">I hereby certify that the foregoing is a true and correct report of the rent collected by the Market Office for the dates stated.</p>
+        <SignatoryBlock signatories={job.signatories} />
       </div>
     </div>
   );
