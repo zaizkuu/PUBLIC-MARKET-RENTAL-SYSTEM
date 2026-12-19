@@ -2127,14 +2127,15 @@ function App({ boot }: { boot: BootData }) {
   useEffect(() => {
     if (!contractJob) return;
     applyPrintPaper(contractJob.paper);
-    document.body.classList.add('printing');
+    /* The contract of lease is the one printout left without the watermark. */
+    document.body.classList.add('printing', 'printing-contract');
     const finish = () => setContractJob(null);
     window.addEventListener('afterprint', finish);
     const timer = window.setTimeout(() => window.print(), 80);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('afterprint', finish);
-      document.body.classList.remove('printing');
+      document.body.classList.remove('printing', 'printing-contract');
     };
   }, [contractJob]);
 
