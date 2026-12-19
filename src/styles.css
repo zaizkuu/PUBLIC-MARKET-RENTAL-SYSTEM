@@ -8073,6 +8073,90 @@ ul, ol {
   font-size: 10pt;
 }
 
+/* Two lines for the instrumental witnesses, under the parties' signatures. */
+.lease-witnesses {
+  padding-top: 20pt;
+  text-align: center;
+}
+
+.lease-witness-lines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20mm;
+  padding: 30pt 10mm 0;
+}
+
+.lease-witness-line {
+  border-top: 1px solid #000;
+  padding-top: 2pt;
+  font-size: 10pt;
+  font-style: italic;
+}
+
+/* The notarial acknowledgment: venue, the parties' identification, the
+   notary's signature with commission details, and the register entry. */
+.lease-venue {
+  display: grid;
+  grid-template-columns: max-content auto 1fr;
+  column-gap: 8pt;
+  font-weight: bold;
+}
+
+.lease-id-table {
+  width: 100%;
+  margin: 2pt 0 10pt;
+  border-collapse: collapse;
+  font-size: 10pt;
+}
+
+.lease-id-table th,
+.lease-id-table td {
+  border: 1px solid #000;
+  padding: 3pt 5pt;
+  text-align: left;
+  vertical-align: top;
+}
+
+.lease-id-table th:first-child {
+  width: 36%;
+}
+
+.lease-id-table td {
+  height: 2.6em;
+  font-weight: bold;
+}
+
+.lease-id-role {
+  font-weight: normal;
+  font-style: italic;
+  font-size: 9pt;
+}
+
+.lease-notary-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10mm;
+  padding-top: 30pt;
+}
+
+.lease-register {
+  font-size: 10pt;
+  line-height: 1.5;
+}
+
+.lease-notary-sign {
+  width: 85mm;
+  text-align: center;
+}
+
+.lease-commission {
+  padding-top: 4pt;
+  font-size: 9pt;
+  line-height: 1.45;
+  text-align: left;
+}
+
 .lease-footer {
   position: absolute;
   left: 0;
