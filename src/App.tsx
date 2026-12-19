@@ -375,8 +375,8 @@ const LOG_TYPES = ['Inspection', 'Visitation', 'Incident', 'Maintenance', 'Colle
 /* The most visitors one visitation entry takes — a name box is shown for each. */
 const MAX_VISITORS = 100;
 
-/* Who came on a visitation, in a line: "3 visitors: DELA CRUZ, JUAN; Maria
-   Santos; 1 not named". Names are set apart with semicolons, since a name
+/* Who came on a visitation, in a line: "3 visitors: LERIOS, NORIDAN; Ana
+   Cruz; 1 not named". Names are set apart with semicolons, since a name
    written surname first has a comma of its own. '' for any other entry. */
 function visitorSummary(log: LogEntry): string {
   const count = log.visitorCount ?? 0;
@@ -1125,7 +1125,9 @@ function mergeState(input: unknown): AppState {
 }
 
 /* Turns whatever storage handed back into a usable set of records. Nothing
-   filed yet — a brand new installation — starts from the sample records. */
+   filed yet — a brand new installation — starts from the stall masterlist and
+   the office roster, with no applications, bills, violations or logbook
+   entries; tests/no-demo-data.test.mjs keeps it that way. */
 function stateFrom(raw: unknown | null): AppState {
   if (!raw) return initialState;
   try { return mergeState(raw); } catch { return initialState; }
@@ -5911,7 +5913,7 @@ export function AddApplicantForm({ existingIds, stalls, tenants, applicants, onS
     <div className="form-grid">
       <IdPhotoField photo={photo} name={name.trim() || 'the applicant'} onChange={choosePhoto} />
       <div className="form-row">
-        <div className="form-group"><label className="form-label">Full Name *</label><input className="form-input" placeholder="e.g. Juan Santos" value={name} onChange={(e) => { setName(e.target.value); setError(''); }} /></div>
+        <div className="form-group"><label className="form-label">Full Name *</label><input className="form-input" placeholder="Surname, Given names" value={name} onChange={(e) => { setName(e.target.value); setError(''); }} /></div>
         <div className="form-group">
           <label className="form-label">Mobile Number</label>
           <PhoneInput value={phone} onChange={(v) => { setPhone(v); setError(''); }} />
