@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BLANK, LEASE_TERMS, OTHER_PROVISIONS, businessForSection, contractDay, contractName, leaseEnds, longDate, ordinal, rentFigure,
+  BLANK, LEASE_TERMS, OTHER_PROVISIONS, businessForSection, contractDay, contractName, leaseEnds, longDate, ordinal, rentFigure, countInWords,
 } from '../src/leaseTerms.ts';
 
 test('the contract names a party given names first, in capitals', () => {
@@ -54,4 +54,10 @@ test('the wording matches the office document', () => {
     'Vacancy Before Expiration of Lease (Sec. 30).', 'Certification (Sec. 33).', 'Documentation (Sec. 31).',
   ]);
   assert.equal(BLANK.party.length, 36);
+});
+
+test('the acknowledgment counts the pages in words and figures', () => {
+  assert.equal(countInWords(3), 'three (3)');
+  assert.equal(countInWords(12), 'twelve (12)');
+  assert.equal(countInWords(25), '25');
 });
